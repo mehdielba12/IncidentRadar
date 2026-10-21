@@ -15,6 +15,7 @@ import {
 import type { Deployment } from "../api/types";
 import { t } from "../i18n";
 import { formatDateMinute, formatDay, formatTime } from "../lib/format";
+import { midnights } from "../lib/period";
 import { EmptyState } from "./EmptyState";
 
 export interface Point {
@@ -66,11 +67,15 @@ export default function MetricChart({
 }: Props) {
   const gradient = useId().replace(/:/g, "");
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
+  const valueAt = (i: number) => data[i]?.[dataKey] ?? null;
+  const isolated = (i: number) => valueAt(i) !== null && valueAt(i - 1) === null && valueAt(i + 1) === null;
   const hasValues = data.some((p) => p[dataKey] !== null && (zeroIsData || p[dataKey] !== 0));
   // Over more than a day and a half, the axis shows days; the tooltip keeps day and time.
   const span = data.length > 1 ? data[data.length - 1]!.t - data[0]!.t : 0;
-  const tick = (time: number) =>
-    span > 36 * 3600_000 ? formatDay(time) : formatTime(new Date(time).toISOString());
+  const byDay = span > 36 * 3600_000;
+  const tick = (time: number) => (byDay ? formatDay(time) : formatTime(new Date(time).toISOString()));
+  // Over days, one tick per local midnight: automatic ticks every 12 h would print each day twice.
+  const ticks = byDay && data.length > 1 ? midnights(data[0]!.t, data[data.length - 1]!.t) : undefined;
 
   // Drag to zoom: the selected minutes become the dashboard's period.
   type ChartState = { activeLabel?: string | number } | null | undefined;
@@ -104,6 +109,7 @@ export default function MetricChart({
         scale="time"
         domain={["dataMin", "dataMax"]}
         tickFormatter={tick}
+        ticks={ticks}
         stroke="var(--muted)"
         fontSize={11}
         minTickGap={40}
@@ -121,7 +127,7 @@ export default function MetricChart({
       />
       <Tooltip
         labelFormatter={(time) =>
-          span > 36 * 3600_000 ? formatDateMinute(new Date(Number(time)).toISOString()) : tick(Number(time))
+          byDay ? formatDateMinute(new Date(Number(time)).toISOString()) : tick(Number(time))
         }
         formatter={(v) => [format(v === null || v === undefined ? null : Number(v)), title]}
         contentStyle={{
@@ -198,7 +204,14 @@ export default function MetricChart({
                 stroke={color}
                 strokeWidth={2}
                 fill={`url(#${gradient})`}
-                dot={false}
+                // A line needs two neighbours: a value between two gaps is drawn as a dot, not lost.
+                dot={(p: { index: number; cx?: number; cy?: number }) =>
+                  isolated(p.index) && p.cx !== undefined && p.cy !== undefined ? (
+                    <circle key={p.index} cx={p.cx} cy={p.cy} r={3} fill={color} />
+                  ) : (
+                    <g key={p.index} />
+                  )
+                }
                 activeDot={{ r: 4 }}
                 connectNulls={false}
                 isAnimationActive={false}
@@ -211,3 +224,4 @@ export default function MetricChart({
     </div>
   );
 }
+

@@ -53,6 +53,9 @@ public class NotificationSender {
     private final TransactionTemplate transaction;
     private final NotificationProperties properties;
     private final ObjectProvider<JavaMailSender> mail;
+    /** Spring creates a mail sender even for an empty SMTP_HOST: without a host, email is off. */
+    private final String smtpHost;
+
     private final JsonMapper json;
     private final String publicUrl;
     private final boolean allowPrivateWebhooks;
@@ -64,6 +67,7 @@ public class NotificationSender {
             TransactionTemplate transaction,
             NotificationProperties properties,
             ObjectProvider<JavaMailSender> mail,
+            @Value("${spring.mail.host:}") String smtpHost,
             JsonMapper json,
             @Value("${incidentradar.public-url:http://localhost:3000}") String publicUrl,
             @Value("${incidentradar.notifications.allow-private-webhooks:false}") boolean allowPrivateWebhooks) {
@@ -71,6 +75,7 @@ public class NotificationSender {
         this.transaction = transaction;
         this.properties = properties;
         this.mail = mail;
+        this.smtpHost = smtpHost;
         this.json = json;
         this.publicUrl = publicUrl.replaceAll("/+$", "");
         this.allowPrivateWebhooks = allowPrivateWebhooks;
@@ -236,7 +241,7 @@ public class NotificationSender {
         // Paging and escalation go to the person called; the other notifications to the organization's list.
         var recipients = n.personal() ? List.of(n.recipientEmail()) : channels.emails();
         JavaMailSender sender = mail.getIfAvailable();
-        if (recipients.isEmpty() || sender == null) {
+        if (recipients.isEmpty() || sender == null || smtpHost.isBlank()) {
             return false;
         }
         var message = new SimpleMailMessage();

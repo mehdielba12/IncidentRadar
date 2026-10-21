@@ -63,7 +63,8 @@ function RenameForm() {
 
 function SsoDomainForm() {
   const { user, refresh } = useAuth();
-  const [domain, setDomain] = useState(user?.organization.ssoDomain ?? "");
+  const saved = user?.organization.ssoDomain ?? "";
+  const [domain, setDomain] = useState(saved);
   const claim = useMutation({
     mutationFn: () => api<Organization>("/api/organization/sso-domain", { method: "PUT", body: { domain: domain.trim() } }),
     onSuccess: () => {
@@ -90,8 +91,9 @@ function SsoDomainForm() {
           {t("org.domain")}
           <input placeholder="example.com" maxLength={255} value={domain} onChange={(e) => setDomain(e.target.value)} />
         </label>
-        <button className="primary" type="submit" disabled={claim.isPending}>
-          {domain.trim() ? t("org.claim") : t("org.release")}
+        {/* Releasing only makes sense for a domain the organization holds; nothing changed, nothing to send. */}
+        <button className="primary" type="submit" disabled={claim.isPending || domain.trim() === saved}>
+          {!domain.trim() && saved ? t("org.release") : t("org.claim")}
         </button>
       </div>
       {claim.isError && <div className="error-box">{claim.error.message}</div>}

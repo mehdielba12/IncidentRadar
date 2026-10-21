@@ -100,6 +100,7 @@ export const fr = {
     "Budget d'erreurs consommé {burn} fois trop vite sur la fenêtre ({short} fois sur la fin), objectif {objective} (seuil × {threshold})",
 
   // --- navigation and layout ---
+  "nav.menu": "Menu",
   "nav.main": "Navigation principale",
   "nav.dashboard": "Dashboard",
   "nav.incidents": "Incidents",
@@ -177,6 +178,8 @@ export const fr = {
   "sso.provider_error": "La connexion avec le fournisseur d'identité a échoué. Réessayez.",
 
   // --- dashboard ---
+  "dashboard.showInactive": "Afficher les services désactivés ({count})",
+  "dashboard.hideInactive": "Masquer les services désactivés",
   "dashboard.refresh": "Actualisé toutes les 15 secondes",
   "dashboard.loadError": "Impossible de charger les métriques : {error}",
   "dashboard.noServices": "Aucun service. Un administrateur peut en déclarer dans « Services ».",
@@ -653,7 +656,7 @@ export const fr = {
   "stats.title": "Statistiques",
   "stats.days": "{count} jour||{count} jours",
   "stats.none": "Aucun incident sur les {count} derniers jours.",
-  "stats.opened": "Incidents ouverts",
+  "stats.opened": "Déclarés sur la période",
   "stats.resolved": "Résolus",
   "stats.stillOpen": "{count} encore ouvert||{count} encore ouverts",
   "stats.mtta": "MTTA (médiane)",

@@ -153,6 +153,10 @@ function BudgetChart({ slo }: { slo: SloStatus }) {
     t: Date.parse(p.time),
     budget: p.budgetRemaining === null ? null : p.budgetRemaining * 100,
   }));
+  // Every 25 %, from a quarter below the lowest point (or 0) up to an untouched budget.
+  const lowest = Math.min(0, ...data.map((d) => d.budget ?? 0));
+  const yTicks: number[] = [];
+  for (let v = Math.floor(lowest / 25) * 25; v <= 100; v += 25) yTicks.push(v);
   return (
     <div className="card" style={{ marginTop: 20 }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
@@ -172,7 +176,14 @@ function BudgetChart({ slo }: { slo: SloStatus }) {
               stroke="var(--muted)"
               fontSize={12}
             />
-            <YAxis unit=" %" stroke="var(--muted)" fontSize={12} width={56} domain={[(min: number) => Math.min(0, min), 100]} />
+            <YAxis
+              stroke="var(--muted)"
+              fontSize={12}
+              width={56}
+              domain={[yTicks[0]!, 100]}
+              ticks={yTicks}
+              tickFormatter={(v: number) => `${formatNumber(v, 0)} %`}
+            />
             <ReferenceLine y={0} stroke="var(--bad)" strokeDasharray="4 4" label={{ value: t("slo.missed"), fill: "var(--bad)", fontSize: 11, position: "insideBottomLeft" }} />
             <Tooltip
               labelFormatter={(time) => formatDateTime(new Date(Number(time)).toISOString())}

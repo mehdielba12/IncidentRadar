@@ -75,5 +75,13 @@ class DemoBootstrap implements ApplicationRunner {
                 log.info("Registered ingestion key {} for service {}", parsed.prefix(), name);
             }
         }
+        // The business metrics the demo order service sends, named for the reader (a team renames them freely).
+        jdbc.update("""
+                INSERT INTO metric_definitions (service_id, name, label, unit, aggregation)
+                SELECT s.id, m.name, m.label, m.unit, 'SUM' FROM services s,
+                       (VALUES ('orders', 'Commandes', ''), ('order_amount', 'Chiffre d''affaires', 'MAD')) m(name, label, unit)
+                WHERE s.organization_id = ? AND s.name = 'commandes'
+                ON CONFLICT (service_id, name) DO NOTHING
+                """, Organization.DEFAULT_ID);
     }
 }

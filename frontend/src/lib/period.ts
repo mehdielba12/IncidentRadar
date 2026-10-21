@@ -19,3 +19,13 @@ export function rangeOf(period: PeriodId, now: number = Date.now()): { from: str
   const p = PERIODS.find((x) => x.id === period) ?? PERIODS[1];
   return { from: new Date(now - p.ms).toISOString(), to: new Date(now).toISOString() };
 }
+
+/** Local midnights between two instants, every day or every few days so that at most ten are shown. */
+export function midnights(from: number, to: number): number[] {
+  const first = new Date(from);
+  first.setHours(24, 0, 0, 0);
+  const days: number[] = [];
+  for (const d = first; d.getTime() <= to; d.setDate(d.getDate() + 1)) days.push(d.getTime());
+  const step = Math.ceil(days.length / 10);
+  return days.filter((_, i) => i % step === 0);
+}

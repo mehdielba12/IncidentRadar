@@ -2,7 +2,8 @@ import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, X
 import type { MetricSeries } from "../api/types";
 import { t } from "../i18n";
 import { formatMetric } from "../lib/business";
-import { formatDateMinute, formatDay, formatTime } from "../lib/format";
+import { formatCompact, formatDateMinute, formatDay, formatTime } from "../lib/format";
+import { midnights } from "../lib/period";
 
 const tooltipStyle = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, boxShadow: "var(--shadow-lg)" };
 
@@ -21,11 +22,12 @@ export default function BusinessChart({ series, height = 300 }: { series: Metric
             type="number"
             domain={["dataMin", "dataMax"]}
             tickFormatter={(v: number) => (long ? formatDay(v) : formatTime(new Date(v).toISOString()))}
+            ticks={long && data.length > 1 ? midnights(data[0]!.t, data[data.length - 1]!.t) : undefined}
             stroke="var(--muted)"
             fontSize={11}
             tickLine={false}
           />
-          <YAxis stroke="var(--muted)" fontSize={11} tickLine={false} axisLine={false} width={56} />
+          <YAxis stroke="var(--muted)" fontSize={11} tickLine={false} axisLine={false} width={56} tickFormatter={formatCompact} />
           <Tooltip
             contentStyle={tooltipStyle}
             labelFormatter={(v) => formatDateMinute(new Date(Number(v)).toISOString())}

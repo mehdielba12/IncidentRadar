@@ -53,7 +53,12 @@ export default function DashboardPage() {
 
   const services = useMemo(() => overview.data?.services ?? [], [overview.data]);
   const fresh = overview.isSuccess && environment === "" && services.every(silentForever);
-  const selected = services.find((s) => s.serviceId === selectedId) ?? services[0];
+  // Deactivated services send nothing and are not watched: out of the way unless asked for, after the others.
+  const [showInactive, setShowInactive] = useState(false);
+  const active = services.filter((s) => s.active);
+  const inactiveCount = services.length - active.length;
+  const listed = showInactive ? [...active, ...services.filter((s) => !s.active)] : active;
+  const selected = listed.find((s) => s.serviceId === selectedId) ?? listed[0];
 
   // The first data of a new organization: say so, the onboarding panel gives way to the dashboard.
   const wasFresh = useRef(false);
@@ -116,9 +121,9 @@ export default function DashboardPage() {
 
       {!fresh && overview.isSuccess && (
         <>
-          <Kpis services={services} />
+          <Kpis services={active} />
           <div className="grid services-grid">
-            {services.map((s) => (
+            {listed.map((s) => (
               <ServiceCard
                 key={s.serviceId}
                 service={s}
@@ -128,6 +133,11 @@ export default function DashboardPage() {
               />
             ))}
           </div>
+          {inactiveCount > 0 && (
+            <button className="link" style={{ marginTop: 10 }} onClick={() => setShowInactive((v) => !v)}>
+              {showInactive ? t("dashboard.hideInactive") : t("dashboard.showInactive", { count: inactiveCount })}
+            </button>
+          )}
           {selected && (
             <ServiceCharts
               service={selected}

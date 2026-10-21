@@ -21,6 +21,14 @@ describe("layout", () => {
     expect(p.get(3)!.y).toBeGreaterThan(p.get(1)!.y);
   });
 
+  it("wraps many isolated services over several rows instead of one long line", () => {
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const p = layout(ids, [edge(1, 2)]);
+    const xs = new Set(ids.slice(2).map((id) => p.get(id)!.x));
+    expect(xs.size).toBe(3);
+    expect(Math.max(...ids.map((id) => p.get(id)!.y))).toBeGreaterThan(p.get(3)!.y);
+  });
+
   it("survives services calling each other", () => {
     const p = layout([1, 2], [edge(1, 2), edge(2, 1)]);
     expect(p.size).toBe(2);

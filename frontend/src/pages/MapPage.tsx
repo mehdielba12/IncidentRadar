@@ -41,8 +41,10 @@ export default function MapPage() {
 
   const connected = new Set((topology.data ?? []).flatMap((e) => [e.callerId, e.calleeId]));
   // Services that sent nothing during the period are left out, unless a call links them to the others.
+  const since = Date.parse(rangeOf(period).from);
+  const heardFrom = (s: { lastHeartbeat: string | null }) => s.lastHeartbeat !== null && Date.parse(s.lastHeartbeat) >= since;
   const shown = (overview.data?.services ?? []).filter(
-    (s) => s.active && (s.requestCount > 0 || s.lastHeartbeat !== null || connected.has(s.serviceId)),
+    (s) => s.active && (s.requestCount > 0 || heardFrom(s) || connected.has(s.serviceId)),
   );
   const current = new Map((now.data?.services ?? []).map((s) => [s.serviceId, s]));
   const health = new Map(shown.map((s) => [s.serviceId, healthOf(current.get(s.serviceId) ?? s)]));
