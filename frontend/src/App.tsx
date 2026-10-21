@@ -31,6 +31,7 @@ const StatusPage = lazy(() => import("./pages/StatusPage"));
 const UptimePage = lazy(() => import("./pages/UptimePage"));
 const ErrorsPage = lazy(() => import("./pages/ErrorsPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
+const AuditPage = lazy(() => import("./pages/AuditPage"));
 const BusinessMetricsPage = lazy(() => import("./pages/BusinessMetricsPage"));
 const BusinessMetricPage = lazy(() => import("./pages/BusinessMetricPage"));
 const ErrorPage = lazy(() => import("./pages/ErrorPage"));
@@ -107,6 +108,14 @@ export default function App() {
           element={
             <RequireRole role="ADMIN">
               <OrganizationPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="audit"
+          element={
+            <RequireRole role="ADMIN">
+              <AuditPage />
             </RequireRole>
           }
         />

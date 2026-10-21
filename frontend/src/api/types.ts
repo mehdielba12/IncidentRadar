@@ -703,3 +703,26 @@ export interface MetricSeries {
   previousOffsetHours: number;
   points: { time: string; value: number | null; previous: number | null }[];
 }
+
+/** One successful change made through the API (no request body is kept). */
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actorKind: "USER" | "API_KEY";
+  actorId: number | null;
+  actorName: string;
+  method: string;
+  /** route template, e.g. /api/rules/{id} */
+  route: string;
+  pathVariables: Record<string, string>;
+  status: number;
+  address: string | null;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  total: number;
+  page: number;
+  size: number;
+  actors: { kind: "USER" | "API_KEY"; id: number | null; name: string }[];
+}

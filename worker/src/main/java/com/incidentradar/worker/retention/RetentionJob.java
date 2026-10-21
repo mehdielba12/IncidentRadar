@@ -58,6 +58,8 @@ public class RetentionJob {
         total += jdbc.update("DELETE FROM uptime_results WHERE ts < ?", Timestamp.from(now.minus(ROLLUP_RETENTION)));
         // Business metrics are kept like rollups (35 days), for comparisons with the days and weeks before.
         total += jdbc.update("DELETE FROM metric_points WHERE ts < ?", Timestamp.from(now.minus(ROLLUP_RETENTION)));
+        total += jdbc.update(
+                "DELETE FROM audit_log WHERE created_at < ?", Timestamp.from(now.minus(Duration.ofDays(365))));
         // Housekeeping: delivered notifications after 30 days, rate-limit buckets idle for a day.
         total += jdbc.update(
                 "DELETE FROM notification_outbox WHERE sent_at < ?", Timestamp.from(now.minus(Duration.ofDays(30))));
