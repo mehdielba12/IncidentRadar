@@ -75,6 +75,7 @@ Notifications (optional): set `NOTIFY_WEBHOOK_URL` (Slack/Teams incoming webhook
 scripts/demo.sh                  # guided demo for the video, step by step (docs/scenario-video.md)
 scripts/scenario-panne.sh        # 3 outages in turn, prints how long each detection took
 scripts/test-redemarrage.sh      # accepted data survives a restart (acceptance criterion 09)
+scripts/purge-e2e.sh             # shows (then with --yes removes) what the end-to-end tests left in the stack
 loadtest/run.sh nominal 10 5 10m # 50 events/s for 10 minutes (k6 in Docker)
 ```
 
@@ -262,6 +263,8 @@ cd frontend && npm install && npm run dev   # http://localhost:5173, /api proxie
 npm run lint && npm test               # ESLint and unit tests (Vitest)
 E2E_ADMIN_PASSWORD=... npm run e2e     # end-to-end tests (Playwright) against the running stack
 ```
+
+Code layout: in the API, each feature has its package (`incident`, `uptime`, `dashboard`…) with a controller that only handles HTTP (routes, validation, roles) and a service that holds the rules and the SQL. The worker has one job per concern (rules, uptime, rollups, retention, notifications). In the frontend, `pages/` holds the routes, `components/` the shared pieces, `lib/` the logic without React (unit-tested), `api/types.ts` the API's shapes, `i18n/` the French and English texts, and `styles/` the CSS (theme tokens, application frame, shared components, feature pages).
 
 CI (GitHub Actions) runs the Java tests, the frontend checks, the Playwright suite against the whole stack started from `.env.example` exactly as described above, and the same suite against the Helm chart deployed on a kind cluster. A security workflow runs CodeQL on the Java and TypeScript code and scans each Docker image with Trivy (the build fails on a fixable high or critical vulnerability; findings appear in the repository's Security tab). Dependabot proposes dependency updates weekly.
 

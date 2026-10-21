@@ -2,6 +2,7 @@ package com.incidentradar.api.ai;
 
 import com.incidentradar.api.ai.AssistantModel.ToolSpec;
 import com.incidentradar.api.incident.IncidentQueryService;
+import com.incidentradar.api.support.Sql;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -231,7 +232,7 @@ public class AssistantTools {
                         .addValue("service", service)
                         .addValue("level", level)
                         .addValue("text", contains)
-                        .addValue("like", contains == null ? null : "%" + escapeLike(contains) + "%")
+                        .addValue("like", contains == null ? null : Sql.contains(contains))
                         .addValue("limit", MAX_LOGS));
         rows.forEach(r -> r.put("message", redact(String.valueOf(r.get("message")))));
         return rows;
@@ -310,9 +311,5 @@ public class AssistantTools {
         }
         String s = String.valueOf(v).strip();
         return s.length() <= 200 ? s : s.substring(0, 200);
-    }
-
-    static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

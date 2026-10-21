@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "../api/client";
 import type { CustomDashboard, DashboardSummary } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useCanWrite } from "../auth/AuthContext";
 import { EmptyState } from "../components/EmptyState";
 import { SkeletonCards } from "../components/Feedback";
 import { t } from "../i18n";
@@ -12,8 +12,7 @@ import { toast } from "../lib/toast";
 
 /** The organization's custom dashboards; developers and administrators create them. */
 export default function BoardsPage() {
-  const { user } = useAuth();
-  const canEdit = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canEdit = useCanWrite();
   const navigate = useNavigate();
   const boards = useQuery({ queryKey: ["dashboards"], queryFn: () => api<DashboardSummary[]>("/api/dashboards") });
   const [name, setName] = useState("");

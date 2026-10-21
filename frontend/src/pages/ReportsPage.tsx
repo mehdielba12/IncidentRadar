@@ -9,8 +9,8 @@ import { Skeleton } from "../components/Feedback";
 import { t } from "../i18n";
 import { formatCount, formatDateTime, formatDay, formatDuration, formatPercent } from "../lib/format";
 import { toast } from "../lib/toast";
+import { TOOLTIP_STYLE } from "../lib/chart";
 
-const tooltipStyle = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, boxShadow: "var(--shadow-lg)" };
 
 /** "13 → 19 oct." */
 function weekLabel(start: string): string {
@@ -158,7 +158,7 @@ function ReportView({ week, isAdmin }: { week: string; isAdmin: boolean }) {
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
                   <XAxis dataKey="t" tickFormatter={(v: number) => formatDay(v)} stroke="var(--muted)" fontSize={11} tickLine={false} />
                   <YAxis allowDecimals={false} stroke="var(--muted)" fontSize={11} tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={tooltipStyle} labelFormatter={(v) => formatDay(Number(v))} />
+                  <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={(v) => formatDay(Number(v))} />
                   <Bar dataKey="critical" stackId="a" fill="var(--chart-2)" name={t("reports.critical")} isAnimationActive={false} />
                   <Bar dataKey="warning" stackId="a" fill="var(--warn)" name={t("reports.warning")} radius={[3, 3, 0, 0]} isAnimationActive={false} />
                 </BarChart>

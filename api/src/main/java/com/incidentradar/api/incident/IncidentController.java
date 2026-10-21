@@ -15,8 +15,6 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,8 +38,6 @@ public class IncidentController {
     public record StatusRequest(
             @NotNull TargetStatus status, @Size(max = 2000) String comment) {}
 
-    public record Assignee(long id, String fullName, String role) {}
-
     /** A runbook step checked or unchecked; {@code step} is its line index in the rule's runbook. */
     public record RunbookStepRequest(@Min(0) @Max(99) int step, boolean done) {}
 
@@ -51,7 +47,6 @@ public class IncidentController {
     private final CorrelationService correlations;
     private final ReplayService replays;
     private final ImpactService impacts;
-    private final NamedParameterJdbcTemplate jdbc;
     private final IncidentStatsService stats;
 
     public IncidentController(
@@ -61,7 +56,6 @@ public class IncidentController {
             CorrelationService correlations,
             ReplayService replays,
             ImpactService impacts,
-            NamedParameterJdbcTemplate jdbc,
             IncidentStatsService stats) {
         this.incidents = incidents;
         this.commands = commands;
@@ -69,7 +63,6 @@ public class IncidentController {
         this.correlations = correlations;
         this.replays = replays;
         this.impacts = impacts;
-        this.jdbc = jdbc;
         this.stats = stats;
     }
 
@@ -99,15 +92,8 @@ public class IncidentController {
     /** People an incident can be assigned to. */
     @GetMapping("/assignees")
     @PreAuthorize("hasAnyRole('DEVELOPER', 'ADMIN')")
-    public List<Assignee> assignees(@AuthenticationPrincipal AuthenticatedUser user) {
-        return jdbc.query(
-                """
-                SELECT id, full_name, role FROM users
-                WHERE active AND role IN ('DEVELOPER', 'ADMIN') AND organization_id = :organizationId
-                ORDER BY full_name
-                """,
-                new MapSqlParameterSource("organizationId", user.organizationId()),
-                (rs, n) -> new Assignee(rs.getLong(1), rs.getString(2), rs.getString(3)));
+    public List<IncidentQueryService.Assignee> assignees(@AuthenticationPrincipal AuthenticatedUser user) {
+        return incidents.assignees(user.organizationId());
     }
 
     /** Incidents probably linked to this one: same service, or errors on the same requests, at the same time. */

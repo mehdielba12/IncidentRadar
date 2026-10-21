@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { BusinessMetric, MetricSeries } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useCanWrite } from "../auth/AuthContext";
 import BusinessChart, { previousLabel as previousLabelOf } from "../components/BusinessChart";
 import { PageSkeleton } from "../components/Feedback";
 import { t } from "../i18n";
@@ -15,8 +15,7 @@ export default function BusinessMetricPage() {
   const params = useParams();
   const serviceId = Number(params.serviceId);
   const name = params.name ?? "";
-  const { user } = useAuth();
-  const canEdit = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canEdit = useCanWrite();
   const [hours, setHours] = useState(24);
   const series = useQuery({
     queryKey: ["business-metric", serviceId, name, hours],

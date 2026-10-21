@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { UptimeCheck, UptimeHistory } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useCanWrite } from "../auth/AuthContext";
 import LatencyStrip from "../components/LatencyStrip";
 import MetricChart, { type Point } from "../components/MetricChart";
 import { PageSkeleton } from "../components/Feedback";
@@ -17,8 +17,7 @@ import { UPTIME_TONE } from "../lib/uptime";
 /** One uptime check: its state, response time and availability over 24 h or 7 days, and its failures. */
 export default function UptimeCheckPage() {
   const id = Number(useParams().id);
-  const { user } = useAuth();
-  const canEdit = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canEdit = useCanWrite();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const now = useNow(15_000);

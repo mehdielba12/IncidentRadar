@@ -4,8 +4,8 @@ import { t } from "../i18n";
 import { formatMetric } from "../lib/business";
 import { formatCompact, formatDateMinute, formatDay, formatTime } from "../lib/format";
 import { midnights } from "../lib/period";
+import { TOOLTIP_STYLE } from "../lib/chart";
 
-const tooltipStyle = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, boxShadow: "var(--shadow-lg)" };
 
 /** A business metric over its period, with the same period before drawn dashed behind it. */
 export default function BusinessChart({ series, height = 300 }: { series: MetricSeries; height?: number }) {
@@ -29,7 +29,7 @@ export default function BusinessChart({ series, height = 300 }: { series: Metric
           />
           <YAxis stroke="var(--muted)" fontSize={11} tickLine={false} axisLine={false} width={56} tickFormatter={formatCompact} />
           <Tooltip
-            contentStyle={tooltipStyle}
+            contentStyle={TOOLTIP_STYLE}
             labelFormatter={(v) => formatDateMinute(new Date(Number(v)).toISOString())}
             formatter={(v) => formatMetric(typeof v === "number" ? v : null, unit)}
           />

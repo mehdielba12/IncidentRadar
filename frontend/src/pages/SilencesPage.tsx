@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { RuleType, Service, Silence } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useCanWrite } from "../auth/AuthContext";
 import { EmptyState } from "../components/EmptyState";
 import { Skeleton } from "../components/Feedback";
 import { t } from "../i18n";
@@ -16,8 +16,7 @@ const DURATIONS = [30, 60, 120, 240, 480, 1440];
 
 /** Maintenance windows: while one is active, the matching rules open no incident. */
 export default function SilencesPage() {
-  const { user } = useAuth();
-  const canEdit = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canEdit = useCanWrite();
   const silences = useQuery({
     queryKey: ["silences"],
     queryFn: () => api<Silence[]>("/api/silences"),

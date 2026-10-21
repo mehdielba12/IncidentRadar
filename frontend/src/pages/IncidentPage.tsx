@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { Assignee, IncidentDetail, Timeline } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth, useCanWrite } from "../auth/AuthContext";
 import AnalysisPanel from "../components/AnalysisPanel";
 import MetricChart, { type Point } from "../components/MetricChart";
 import IncidentReplay from "../components/IncidentReplay";
@@ -29,7 +29,7 @@ const LOGS_SHOWN = 40;
 export default function IncidentPage() {
   const id = Number(useParams().id);
   const { user } = useAuth();
-  const canAct = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canAct = useCanWrite();
   const [showAllLogs, setShowAllLogs] = useState(false);
   const now = useNow();
   // The tab is in the URL: a link can open the replay or the timeline directly.

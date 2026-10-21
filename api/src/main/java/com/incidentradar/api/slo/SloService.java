@@ -167,14 +167,6 @@ public class SloService {
         return jdbc.update("DELETE FROM slos WHERE service_id = :id", new MapSqlParameterSource("id", serviceId)) > 0;
     }
 
-    public boolean serviceExists(long organizationId, long serviceId) {
-        return !jdbc.queryForList(
-                        "SELECT id FROM services WHERE id = :id AND organization_id = :organizationId",
-                        new MapSqlParameterSource("id", serviceId).addValue("organizationId", organizationId),
-                        Long.class)
-                .isEmpty();
-    }
-
     static double remaining(long errors, long requests, double objective) {
         return 1 - ((double) errors / requests) / (1 - objective);
     }

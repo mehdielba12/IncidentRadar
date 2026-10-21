@@ -1,4 +1,4 @@
-// Light, dark, or the system's choice. Stored per browser; applied as <html data-theme> (see styles.css).
+// Light, dark, or the system's choice. Stored per browser; applied as <html data-theme> (see styles/theme.css).
 import { useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark" | "system";

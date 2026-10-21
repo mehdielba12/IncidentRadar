@@ -6,7 +6,10 @@ import { ApiError } from "./api/client";
 import App from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import "./preferences/theme"; // applies the saved theme before the first paint
-import "./styles.css";
+import "./styles/theme.css";
+import "./styles/layout.css";
+import "./styles/components.css";
+import "./styles/features.css";
 
 const queryClient = new QueryClient({
   defaultOptions: {

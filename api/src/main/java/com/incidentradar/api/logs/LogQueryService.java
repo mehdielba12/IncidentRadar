@@ -3,6 +3,7 @@ package com.incidentradar.api.logs;
 import com.incidentradar.api.logs.LogDtos.LogEntry;
 import com.incidentradar.api.logs.LogDtos.LogPage;
 import com.incidentradar.api.metrics.TimeRange;
+import com.incidentradar.api.support.Sql;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -118,7 +119,7 @@ public class LogQueryService {
         if (criteria.text() != null) {
             // The search text is a bind parameter; LIKE wildcards it contains are escaped.
             where.append(" AND l.message ILIKE :text ESCAPE '\\'");
-            params.addValue("text", "%" + escapeLike(criteria.text()) + "%");
+            params.addValue("text", Sql.contains(criteria.text()));
         }
         return where.toString();
     }
@@ -131,10 +132,6 @@ public class LogQueryService {
                         (rs, i) -> map(rs))
                 .stream()
                 .findFirst();
-    }
-
-    static String escapeLike(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static LogEntry map(ResultSet rs) throws SQLException {

@@ -71,3 +71,9 @@ export function useAuth(): AuthState {
   if (!context) throw new Error("useAuth must be used inside AuthProvider");
   return context;
 }
+
+/** Developers and administrators change things; viewers read (the API enforces the same rule). */
+export function useCanWrite(): boolean {
+  const { user } = useAuth();
+  return user?.role === "DEVELOPER" || user?.role === "ADMIN";
+}

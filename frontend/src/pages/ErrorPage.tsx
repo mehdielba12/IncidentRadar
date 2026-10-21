@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { ErrorDetail, ErrorStatus } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useCanWrite } from "../auth/AuthContext";
 import ErrorTitle from "../components/ErrorTitle";
 import MetricChart, { type Point } from "../components/MetricChart";
 import { PageSkeleton } from "../components/Feedback";
@@ -16,8 +16,7 @@ import { toast } from "../lib/toast";
 /** One error group: what it is, where in the code, how often, and the latest occurrences to investigate. */
 export default function ErrorPage() {
   const id = Number(useParams().id);
-  const { user } = useAuth();
-  const canEdit = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canEdit = useCanWrite();
   const queryClient = useQueryClient();
   const now = useNow(30_000);
   const detail = useQuery({
