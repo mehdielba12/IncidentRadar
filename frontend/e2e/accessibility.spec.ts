@@ -18,6 +18,7 @@ const PAGES = [
   "/traces",
   "/uptime",
   "/rules",
+  "/reports",
   "/silences",
   "/oncall",
   "/services",

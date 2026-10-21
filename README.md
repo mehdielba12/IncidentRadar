@@ -179,6 +179,11 @@ The request id travels between services (client-spring propagates `X-Request-Id`
 - **Custom rules.** Besides the built-in rules, administrators write their own, for one service or all: logs containing a text (optionally WARN/ERROR only) at least N times, a route's p95 above a threshold, a route's 5xx rate above a threshold, or a new (or regressed) error. They are rules like the others: incidents, silences, notifications, on-call, escalation and runbooks apply to them. A deleted rule that opened incidents is archived.
 - **Assistant.** A chat panel on every page answers questions in plain language ("what happened last night?", "which errors are new?") with Claude, through a tool loop on read-only queries limited to the user's organization: service health, incidents and their history, logs, error groups, uptime checks, deployments. Texts from the monitored applications are redacted and treated as data, never as instructions; the browser keeps the conversation; 20 questions per user per 10 minutes. Needs `ANTHROPIC_API_KEY`, like the incident analysis.
 
+## War room and weekly reports
+
+- **War room.** Each incident has a war room tab: a live chat for the people working on it (messages are pushed to every open browser through the event stream, from a PostgreSQL trigger), two roles (incident commander, communications lead), and the updates published on the public status page (investigating, identified, monitoring, resolved). The status page shows those updates under the incident, and its latest one as the incident's state. Roles and public updates are recorded in the incident history.
+- **Weekly reports.** Every Monday at 07:00 UTC the API builds last week's report for each organization: incidents (with the week before for comparison), median time to take charge and to resolve, incidents per day, most affected services and rules, longest incidents, service objectives, uptime checks, errors (new, regressions, most frequent), traffic and deployments. The assistant model writes the summary when configured (otherwise a summary is built from the figures). The report is stored once (the first API instance to insert it sends it) and emailed to the notification recipients, or to the administrators. The reports page shows each week, previews the last one, and lets administrators send it now or turn the emails off.
+
 ## Public demo mode
 
 For a showcase instance only (`DEMO_MODE=true`, off by default; `demo.publicMode` in the Helm chart, `publicDemo` in the Bicep template). The login page gets **Essayer la démo**: a read-only session on a visitor account with a random password nobody knows. A bar then offers three failures of the demo catalogue: 40 % of errors, +1.5 s of latency, or +250 ms that only the statistical rule notices.
@@ -316,6 +321,13 @@ Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at
 | `POST` | `/api/errors/{id}/status` | developer, admin | Mark an error fixed, ignored or to handle |
 | `POST` `PUT` `DELETE` | `/api/rules/custom` | admin | Custom rules (listed with the others by `GET /api/rules`) |
 | `POST` | `/api/assistant/chat` | user | Ask the assistant (503 if not configured, 429 over the limit) |
+| `GET` | `/api/incidents/{id}/war-room` | user | Chat messages, roles, participants and public updates |
+| `POST` | `/api/incidents/{id}/war-room/messages` | developer, admin | Post a message (pushed live as a `war-room` event) |
+| `PUT` | `/api/incidents/{id}/war-room/roles` | developer, admin | Incident commander and communications lead |
+| `POST` | `/api/incidents/{id}/war-room/status-updates` | developer, admin | Publish an update on the public status page |
+| `GET` | `/api/reports`, `/api/reports/{monday}` | user | Weekly reports; a week not stored yet is previewed |
+| `POST` | `/api/reports/{monday}/send` | admin | Generate (once) and email a week's report now |
+| `PUT` | `/api/reports/settings` | admin | Turn the Monday email on or off |
 
 ## Design notes
 

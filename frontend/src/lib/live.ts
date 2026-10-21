@@ -54,6 +54,8 @@ export function useLiveEvents() {
       ids.forEach((id) => {
         void queryClient.invalidateQueries({ queryKey: ["timeline", id] });
         void queryClient.invalidateQueries({ queryKey: ["related", id] });
+        // Roles and public updates are history entries of the incident: its war room refreshes too.
+        void queryClient.invalidateQueries({ queryKey: ["war-room", id] });
       });
       ids.clear();
     };
@@ -68,6 +70,11 @@ export function useLiveEvents() {
     // A new incident: the open incidents list refreshes, and the notifier announces it.
     source.addEventListener("incident-changed", onChange);
     source.addEventListener("incident-opened", onChange);
+    // A war room message: the people in that war room see it at once.
+    source.addEventListener("war-room", (raw) => {
+      const event = JSON.parse((raw as MessageEvent<string>).data) as { id: number };
+      void queryClient.invalidateQueries({ queryKey: ["war-room", event.id] });
+    });
     source.addEventListener("resync", () => void queryClient.invalidateQueries());
     // The browser reconnects by itself; meanwhile polling takes over.
     source.onerror = () => setStatus(source.readyState === EventSource.CLOSED ? "offline" : "connecting");
