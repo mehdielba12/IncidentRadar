@@ -93,3 +93,26 @@ test("the assistant panel opens from every page and from the palette", async ({ 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: "Assistant" })).toBeVisible();
 });
+
+test("business metrics are charted against the day before", async ({ page, request }) => {
+  const admin = await adminApi(request);
+  const name = `e2e-biz-${runId()}`;
+  const service = await admin.createServiceWithKey(name);
+  const day = 86_400;
+  await ingest(request, service.key, [
+    ...Array.from({ length: 5 }, () => event("metric", { name: "signups", value: 1 }, 60)),
+    ...Array.from({ length: 9 }, () => event("metric", { name: "signups", value: 1 }, day + 60)),
+  ]);
+
+  await page.goto("/business");
+  const card = page.locator(".business-card").filter({ hasText: name });
+  await expect(card).toContainText("signups");
+  await expect(card).toContainText("5");
+  await card.click();
+  await expect(page.getByRole("heading", { name: "signups" })).toBeVisible();
+  await expect(page.getByText("même heure la veille : 9")).toBeVisible();
+  await page.getByLabel("Nom affiché").fill("Inscriptions");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("heading", { name: "Inscriptions" })).toBeVisible();
+  await admin.disableService(service.id);
+});

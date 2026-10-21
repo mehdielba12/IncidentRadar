@@ -17,6 +17,7 @@ const PAGES = [
   "/errors",
   "/traces",
   "/uptime",
+  "/business",
   "/rules",
   "/reports",
   "/silences",

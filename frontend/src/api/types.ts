@@ -150,7 +150,14 @@ export interface LogPage {
 }
 
 export type RuleType = "HIGH_ERROR_RATE" | "HIGH_LATENCY" | "SILENT_SERVICE" | "ANOMALY" | "SLO_BURN" | "UPTIME" | "CUSTOM";
-export type CustomKind = "LOG_PATTERN" | "ROUTE_LATENCY" | "ROUTE_ERROR_RATE" | "NEW_ERROR";
+export type CustomKind =
+  | "LOG_PATTERN"
+  | "ROUTE_LATENCY"
+  | "ROUTE_ERROR_RATE"
+  | "NEW_ERROR"
+  | "METRIC_BELOW"
+  | "METRIC_ABOVE"
+  | "METRIC_DROP";
 export type Severity = "CRITICAL" | "WARNING";
 export type IncidentStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
 
@@ -670,4 +677,29 @@ export interface WarRoom {
   messages: { id: number; authorId: number; authorName: string; text: string; createdAt: string }[];
   /** newest first */
   updates: { id: number; status: PublicUpdateStatus; message: string; authorName: string; createdAt: string }[];
+}
+
+/** A business metric sent by an application ({type: "metric", name, value}). */
+export interface BusinessMetric {
+  serviceId: number;
+  serviceName: string;
+  name: string;
+  label: string;
+  unit: string;
+  /** SUM for counters (orders), AVG for gauges (cart value) */
+  aggregation: "SUM" | "AVG";
+  lastHour: number | null;
+  sameHourBefore: number | null;
+  lastSeen: string;
+  /** last 24 hours, 30-minute buckets, oldest first */
+  strip: (number | null)[];
+}
+
+export interface MetricSeries {
+  metric: BusinessMetric;
+  hours: number;
+  bucketMinutes: number;
+  /** the previous series is the same metric this many hours earlier */
+  previousOffsetHours: number;
+  points: { time: string; value: number | null; previous: number | null }[];
 }

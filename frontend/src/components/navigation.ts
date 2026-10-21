@@ -20,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/errors", label: "nav.errors", icon: "errors" },
   { to: "/traces", label: "nav.traces", icon: "traces" },
   { to: "/uptime", label: "nav.uptime", icon: "uptime" },
+  { to: "/business", label: "nav.business", icon: "business" },
   { to: "/rules", label: "nav.rules", icon: "rules" },
   { to: "/reports", label: "nav.reports", icon: "report" },
   { to: "/silences", label: "nav.silences", icon: "silence" },

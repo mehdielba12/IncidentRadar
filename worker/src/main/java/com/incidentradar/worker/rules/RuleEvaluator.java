@@ -200,6 +200,7 @@ public class RuleEvaluator {
                                             "windowSeconds",
                                             rule.getWindowSeconds()));
                         });
+            case METRIC_BELOW, METRIC_ABOVE, METRIC_DROP -> metric(rule, params, scope, kind);
             case NEW_ERROR ->
                 jdbc.query(
                         "SELECT s.id, s.name, count(*) AS groups, (array_agg(g.title ORDER BY g.first_seen DESC))[1] AS title,"
@@ -221,6 +222,69 @@ public class RuleEvaluator {
                                         "regression", rs.getBoolean("regression") ? 1 : 0,
                                         "windowSeconds", rule.getWindowSeconds())));
         };
+    }
+
+    /**
+     * Business metrics. Only services that sent this metric in the last 7 days are considered: for them, no point in
+     * the window means 0 (orders stopped), which METRIC_BELOW and METRIC_DROP must see.
+     */
+    private List<Detection> metric(AlertRule rule, MapSqlParameterSource params, String scope, String kind) {
+        Instant now = ((Timestamp) params.getValue("now")).toInstant();
+        params.addValue("dayBefore", Timestamp.from(now.minusSeconds(86_400)))
+                .addValue("dayBeforeSince", Timestamp.from(now.minusSeconds(86_400 + rule.getWindowSeconds())))
+                .addValue("weekAgo", Timestamp.from(now.minusSeconds(7 * 86_400)));
+        String value = """
+                (SELECT CASE WHEN COALESCE(d.aggregation, 'SUM') = 'AVG' THEN avg(p.value) ELSE COALESCE(sum(p.value), 0) END
+                 FROM metric_points p WHERE p.service_id = s.id AND p.name = :pattern AND p.ts >= %s AND p.ts < %s)
+                """;
+        var rows = jdbc.queryForList(
+                "SELECT s.id, s.name, "
+                        + value.formatted(":since", ":now") + " AS current, "
+                        + value.formatted(":dayBeforeSince", ":dayBefore") + " AS baseline"
+                        + " FROM services s LEFT JOIN metric_definitions d ON d.service_id = s.id AND d.name = :pattern"
+                        + " WHERE" + scope
+                        + "   AND EXISTS (SELECT 1 FROM metric_points q WHERE q.service_id = s.id AND q.name = :pattern"
+                        + "               AND q.ts >= :weekAgo)",
+                params);
+        var detections = new ArrayList<Detection>();
+        for (var row : rows) {
+            Double current = row.get("current") == null ? null : ((Number) row.get("current")).doubleValue();
+            Double baseline = row.get("baseline") == null ? null : ((Number) row.get("baseline")).doubleValue();
+            boolean triggered;
+            Double drop = null;
+            switch (rule.getCustomKind()) {
+                case METRIC_BELOW -> triggered = (current == null ? 0 : current) < rule.getThreshold();
+                case METRIC_ABOVE -> triggered = current != null && current > rule.getThreshold();
+                default -> {
+                    double now0 = current == null ? 0 : current;
+                    triggered = baseline != null
+                            && baseline >= rule.getMinRequests()
+                            && baseline > 0
+                            && (drop = 1 - now0 / baseline) > rule.getThreshold();
+                }
+            }
+            if (triggered) {
+                detections.add(new Detection(
+                        ((Number) row.get("id")).longValue(),
+                        (String) row.get("name"),
+                        json(
+                                "kind",
+                                kind,
+                                "metric",
+                                rule.getPattern(),
+                                "value",
+                                current == null ? 0.0 : current,
+                                "baseline",
+                                baseline == null ? 0.0 : baseline,
+                                "drop",
+                                drop == null ? 0.0 : drop,
+                                "threshold",
+                                rule.getThreshold(),
+                                "windowSeconds",
+                                rule.getWindowSeconds())));
+            }
+        }
+        return detections;
     }
 
     static String likeEscape(String text) {

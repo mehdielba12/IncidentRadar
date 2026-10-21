@@ -1,5 +1,6 @@
 package com.incidentradar.demo.commandes;
 
+import com.incidentradar.client.IncidentRadarClient;
 import com.incidentradar.client.spring.RequestMetricsFilter;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -9,6 +10,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,8 +41,11 @@ class OrderController {
     private final Map<Long, Order> orders = new ConcurrentHashMap<>();
     private final AtomicLong ids = new AtomicLong();
 
-    OrderController(@Value("${catalogue.url}") String catalogueUrl) {
+    private final ObjectProvider<IncidentRadarClient> incidentRadar;
+
+    OrderController(@Value("${catalogue.url}") String catalogueUrl, ObjectProvider<IncidentRadarClient> incidentRadar) {
         this.catalogue = Http.client(catalogueUrl);
+        this.incidentRadar = incidentRadar;
     }
 
     @PostMapping
@@ -79,6 +84,11 @@ class OrderController {
                 Instant.now());
         orders.put(id, order);
         log.info("Order {} created for product {}", id, product.id());
+        // Business metrics: a drop in orders is an incident even when no request fails.
+        incidentRadar.ifAvailable(client -> {
+            client.metric("orders", 1);
+            client.metric("order_amount", order.total().doubleValue());
+        });
         return order;
     }
 

@@ -154,6 +154,14 @@ public class CustomRuleController {
                 require(pattern.startsWith("/"), "The route starts with / (e.g. /api/orders/{id})");
                 require(r.threshold() < 1, "The error rate threshold is a ratio below 1");
             }
+            case METRIC_BELOW, METRIC_ABOVE, METRIC_DROP -> {
+                require(
+                        pattern.matches("^[a-z][a-z0-9_.]{0,63}$"),
+                        "The metric name is required: lowercase letters, digits, _ or ., starting with a letter");
+                require(
+                        r.kind() != CustomKind.METRIC_DROP || r.threshold() < 1,
+                        "The drop threshold is a ratio below 1 (e.g. 0.5 for 50 %)");
+            }
             case NEW_ERROR ->
                 require(
                         r.threshold() >= 1 && r.threshold() <= 100_000 && r.threshold() % 1 == 0,
@@ -170,7 +178,10 @@ public class CustomRuleController {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found");
             }
         }
-        boolean requests = r.kind() == CustomKind.ROUTE_LATENCY || r.kind() == CustomKind.ROUTE_ERROR_RATE;
+        // ROUTE_*: minimum requests; METRIC_DROP: minimum value the day before.
+        boolean requests = r.kind() == CustomKind.ROUTE_LATENCY
+                || r.kind() == CustomKind.ROUTE_ERROR_RATE
+                || r.kind() == CustomKind.METRIC_DROP;
         return new MapSqlParameterSource()
                 .addValue("org", admin.organizationId())
                 .addValue("name", r.name().strip())

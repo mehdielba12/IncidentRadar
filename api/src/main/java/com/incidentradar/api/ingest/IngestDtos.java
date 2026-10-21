@@ -21,6 +21,8 @@ public final class IngestDtos {
      *       (optional; the same id measured by two services reveals that one calls the other)
      *   <li>{@code heartbeat}: no extra field
      *   <li>{@code deployment}: version, description (optional)
+     *   <li>{@code metric}: name (lowercase letters, digits, {@code _} and {@code .}), value: a business number,
+     *       e.g. {@code orders} = 1 per order
      * </ul>
      */
     public record IngestEvent(
@@ -36,7 +38,42 @@ public final class IngestDtos {
             String version,
             String description,
             String exceptionType,
-            String stackTrace) {
+            String stackTrace,
+            String name,
+            Double value) {
+
+        /** Without metric fields. */
+        public IngestEvent(
+                String type,
+                UUID eventId,
+                Instant timestamp,
+                String level,
+                String message,
+                String requestId,
+                String route,
+                Integer status,
+                Integer durationMs,
+                String version,
+                String description,
+                String exceptionType,
+                String stackTrace) {
+            this(
+                    type,
+                    eventId,
+                    timestamp,
+                    level,
+                    message,
+                    requestId,
+                    route,
+                    status,
+                    durationMs,
+                    version,
+                    description,
+                    exceptionType,
+                    stackTrace,
+                    null,
+                    null);
+        }
 
         /** Without exception details. */
         public IngestEvent(

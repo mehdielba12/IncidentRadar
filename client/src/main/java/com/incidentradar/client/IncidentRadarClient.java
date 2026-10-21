@@ -87,6 +87,19 @@ public final class IncidentRadarClient implements AutoCloseable {
     }
 
     /**
+     * Records a business metric: what the application does, such as {@code metric("orders", 1)} for each order or
+     * {@code metric("cart_value", 450.0)}. IncidentRadar charts it against the day before and alerts on drops.
+     *
+     * @param name lowercase letters, digits, {@code _} and {@code .}, starting with a letter (at most 64)
+     */
+    public void metric(String name, double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) {
+            return;
+        }
+        enqueue(Event.metric(clock.instant(), name, value));
+    }
+
+    /**
      * Records one log line with the exception it reports: its class and stack trace let IncidentRadar group the
      * occurrences of the same error.
      */

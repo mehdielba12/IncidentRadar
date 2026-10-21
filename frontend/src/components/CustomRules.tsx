@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
-import type { AlertRule, CustomKind, Service, Severity } from "../api/types";
+import type { AlertRule, BusinessMetric, CustomKind, Service, Severity } from "../api/types";
 import { t } from "../i18n";
 import { formatMs, formatPercent } from "../lib/format";
 import { severityLabel } from "../lib/incident";
 import { toast } from "../lib/toast";
 import { EmptyState } from "./EmptyState";
 
-const KINDS: CustomKind[] = ["LOG_PATTERN", "ROUTE_LATENCY", "ROUTE_ERROR_RATE", "NEW_ERROR"];
+const KINDS: CustomKind[] = ["LOG_PATTERN", "ROUTE_LATENCY", "ROUTE_ERROR_RATE", "NEW_ERROR", "METRIC_BELOW", "METRIC_ABOVE", "METRIC_DROP"];
 const WINDOWS = [60, 120, 300, 600, 900, 1800, 3600];
 
 /** The organization's own rules: a short sentence each, and a form for administrators. */
@@ -76,7 +76,11 @@ export default function CustomRules({ rules, canEdit }: { rules: AlertRule[]; ca
 export function customSummary(rule: AlertRule): string {
   const kind = rule.customKind ?? "LOG_PATTERN";
   const threshold =
-    kind === "ROUTE_LATENCY" ? formatMs(rule.threshold) : kind === "ROUTE_ERROR_RATE" ? formatPercent(rule.threshold) : rule.threshold;
+    kind === "ROUTE_LATENCY"
+      ? formatMs(rule.threshold)
+      : kind === "ROUTE_ERROR_RATE" || kind === "METRIC_DROP"
+        ? formatPercent(rule.threshold)
+        : rule.threshold;
   return t(`custom.summary.${kind}` as const, {
     threshold,
     count: rule.threshold,
@@ -128,13 +132,21 @@ function CustomRuleCard(props: { rule: AlertRule; service: string; canEdit: bool
 function CustomRuleForm({ initial, services, onDone }: { initial?: AlertRule; services: Service[]; onDone: () => void }) {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<CustomKind>(initial?.customKind ?? "LOG_PATTERN");
-  const percent = kind === "ROUTE_ERROR_RATE";
+  const percent = kind === "ROUTE_ERROR_RATE" || kind === "METRIC_DROP";
+  const metrics = useQuery({
+    queryKey: ["business-metrics"],
+    queryFn: () => api<BusinessMetric[]>("/api/business-metrics"),
+  });
   const [form, setForm] = useState({
     name: initial?.name ?? "",
     serviceId: initial?.serviceId?.toString() ?? "",
     pattern: initial?.pattern ?? "",
     logLevel: initial?.logLevel ?? "",
-    threshold: initial ? (initial.customKind === "ROUTE_ERROR_RATE" ? +(initial.threshold * 100).toFixed(2) : initial.threshold) : 1,
+    threshold: initial
+      ? initial.customKind === "ROUTE_ERROR_RATE" || initial.customKind === "METRIC_DROP"
+        ? +(initial.threshold * 100).toFixed(2)
+        : initial.threshold
+      : 1,
     windowSeconds: initial?.windowSeconds ?? 300,
     minRequests: initial?.minRequests ?? 20,
     severity: initial?.severity ?? ("WARNING" as Severity),
@@ -148,7 +160,8 @@ function CustomRuleForm({ initial, services, onDone }: { initial?: AlertRule; se
     // A sensible starting threshold for each kind.
     setForm({
       ...form,
-      threshold: next === "ROUTE_LATENCY" ? 1000 : next === "ROUTE_ERROR_RATE" ? 5 : 1,
+      threshold: next === "ROUTE_LATENCY" ? 1000 : next === "ROUTE_ERROR_RATE" ? 5 : next === "METRIC_DROP" ? 50 : 1,
+      minRequests: next === "METRIC_DROP" ? 20 : form.minRequests,
       pattern: next === "ROUTE_LATENCY" || next === "ROUTE_ERROR_RATE" ? "/" : "",
       logLevel: "",
     });
@@ -180,6 +193,7 @@ function CustomRuleForm({ initial, services, onDone }: { initial?: AlertRule; se
   }
 
   const route = kind === "ROUTE_LATENCY" || kind === "ROUTE_ERROR_RATE";
+  const metric = kind === "METRIC_BELOW" || kind === "METRIC_ABOVE" || kind === "METRIC_DROP";
   return (
     <form className="card grid" style={{ gap: 12, marginBottom: 14 }} onSubmit={submit}>
       <div className="row">
@@ -222,10 +236,18 @@ function CustomRuleForm({ initial, services, onDone }: { initial?: AlertRule; se
             maxLength={200}
             value={form.pattern}
             onChange={(e) => set("pattern", e.target.value)}
-            placeholder={route ? "/api/orders/{id}" : kind === "LOG_PATTERN" ? "OutOfMemoryError" : ""}
-            className={route ? "mono" : undefined}
+            placeholder={route ? "/api/orders/{id}" : kind === "LOG_PATTERN" ? "OutOfMemoryError" : metric ? "orders" : ""}
+            className={route || metric ? "mono" : undefined}
+            list={metric ? "metric-names" : undefined}
           />
         </label>
+        {metric && (
+          <datalist id="metric-names">
+            {[...new Set(metrics.data?.map((m) => m.name))].map((n) => (
+              <option key={n} value={n} />
+            ))}
+          </datalist>
+        )}
         {kind === "LOG_PATTERN" && (
           <label>
             {t("custom.level")}
@@ -261,9 +283,9 @@ function CustomRuleForm({ initial, services, onDone }: { initial?: AlertRule; se
             ))}
           </select>
         </label>
-        {route && (
+        {(route || kind === "METRIC_DROP") && (
           <label>
-            {t("rules.minRequests")}
+            {kind === "METRIC_DROP" ? t("custom.minBaseline") : t("rules.minRequests")}
             <input
               type="number"
               required
