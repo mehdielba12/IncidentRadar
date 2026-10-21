@@ -30,6 +30,7 @@ const TracePage = lazy(() => import("./pages/TracePage"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 const UptimePage = lazy(() => import("./pages/UptimePage"));
 const ErrorsPage = lazy(() => import("./pages/ErrorsPage"));
+const ReportsPage = lazy(() => import("./pages/ReportsPage"));
 const ErrorPage = lazy(() => import("./pages/ErrorPage"));
 const UptimeCheckPage = lazy(() => import("./pages/UptimeCheckPage"));
 
@@ -76,6 +77,8 @@ export default function App() {
         <Route path="silences" element={<SilencesPage />} />
         <Route path="uptime" element={<UptimePage />} />
         <Route path="errors" element={<ErrorsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="reports/:week" element={<ReportsPage />} />
         <Route path="errors/:id" element={<ErrorPage />} />
         <Route path="uptime/:id" element={<UptimeCheckPage />} />
         <Route path="oncall" element={<OnCallPage />} />
