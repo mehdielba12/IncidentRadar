@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client";
 import type { AlertRule, IncidentDetail } from "../api/types";
@@ -28,6 +29,7 @@ export default function Runbook({ detail, canAct }: { detail: IncidentDetail; ca
   const queryClient = useQueryClient();
   const { incident } = detail;
   const rules = useQuery({ queryKey: ["rules"], queryFn: () => api<AlertRule[]>("/api/rules") });
+  const [asked, setAsked] = useState<{ step: number; done: boolean } | null>(null);
   const toggle = useMutation({
     mutationFn: (body: { step: number; done: boolean }) =>
       api<void>(`/api/incidents/${incident.id}/runbook`, { method: "POST", body }),
@@ -64,15 +66,20 @@ export default function Runbook({ detail, canAct }: { detail: IncidentDetail; ca
       <ol className="runbook-steps">
         {steps.map((step, i) => {
           const s = state.get(i);
-          const pending = toggle.isPending && toggle.variables.step === i ? toggle.variables.done : undefined;
+          const pending = asked?.step === i ? asked.done : undefined;
           return (
             <li key={i} className={s?.done ? "done" : ""}>
               <label>
                 <input
                   type="checkbox"
                   checked={pending ?? s?.done ?? false}
-                  disabled={!canAct || toggle.isPending}
-                  onChange={(e) => toggle.mutate({ step: i, done: e.target.checked })}
+                  disabled={!canAct || asked !== null}
+                  onChange={(e) => {
+                    // Shown at once, kept until the incident is reloaded with the new state.
+                    const request = { step: i, done: e.target.checked };
+                    setAsked(request);
+                    toggle.mutate(request, { onSettled: () => setAsked(null) });
+                  }}
                 />
                 <span className="runbook-text">{step}</span>
               </label>

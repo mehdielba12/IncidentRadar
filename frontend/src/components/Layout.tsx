@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import { t } from "../i18n";
+import Assistant from "./Assistant";
 import CommandPalette from "./CommandPalette";
 import DemoBar from "./DemoBar";
 import { PageSkeleton, Toaster } from "./Feedback";
@@ -98,6 +99,7 @@ export default function Layout() {
       </main>
       <IncidentNotifier />
       <CommandPalette />
+      <Assistant />
       <Shortcuts />
       <Toaster />
     </div>

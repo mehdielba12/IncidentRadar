@@ -7,6 +7,7 @@ import { useAuth } from "../auth/AuthContext";
 import { getLang, setLang, t } from "../i18n";
 import { incidentTitle } from "../lib/incident";
 import { toggleTheme } from "../preferences/theme";
+import { openAssistant } from "./Assistant";
 import { NavIcon, type IconName } from "./Icons";
 import { useOpenIncidents } from "./IncidentNotifier";
 import { NAV_ITEMS, PROFILE_ITEM } from "./navigation";
@@ -97,6 +98,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         icon: "services" as const,
         run: go(`/logs?serviceId=${s.id}`),
       })),
+      { id: "assistant", group: t("palette.actions"), label: t("assistant.open"), icon: "assistant", run: openAssistant },
       { id: "theme", group: t("palette.actions"), label: t("palette.toggleTheme"), icon: "moon", run: toggleTheme },
       {
         id: "lang",

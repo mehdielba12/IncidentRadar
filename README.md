@@ -130,7 +130,7 @@ French or English (detected from the browser, switchable at any time; every text
 - **Investigation.** The incident page is split into tabs (overview, timeline, replay, AI analysis) kept in the URL; a cited piece of evidence opens the timeline on it.
 - **Logs and lists.** Sort by column, saved filter views, CSV export (formula injection neutralised), JSON messages pretty-printed, the logs around a line and those of the same request, page sizes up to 200.
 - **Accounts.** Profile page (name, language and theme saved to the account, password change ending the other sessions), invitations by link or email (7 days, single use, only a hash stored).
-- **Keyboard.** `g` then `d`/`i`/`m`/`s`/`l`/`t`/`r`/`a`/`o`/`p` to navigate, `/` to search, `?` for the list.
+- **Keyboard.** `g` then `d`/`i`/`m`/`s`/`l`/`e`/`t`/`u`/`r`/`a`/`o`/`p` to navigate, `/` to search, `?` for the list.
 - **Accessibility and weight.** An axe-core audit runs in the E2E suite on every page in both themes (WCAG 2.1 AA, no serious violation); the application shell is 35 kB, libraries and charts load separately.
 
 ## Detection rules
@@ -171,6 +171,13 @@ The request id travels between services (client-spring propagates `X-Request-Id`
 - **Runbooks.** Each rule has a procedure, one step per line. On every incident of that rule it becomes a checklist the team ticks together; each tick is recorded in the history with its author.
 - **Public status page.** An administrator publishes `/status/{address}`: overall state, each active service's state (a service under a silence of every rule shows *Maintenance*, not an outage) and 30-day daily availability, incidents of the last 14 days. No sign-in, nothing else exposed (no metrics, no logs, no names), rate limited and cached 30 s.
 - **Slack buttons.** With the Slack app's signing secret set, incident messages sent to a Slack webhook carry **Take** and **Resolve** buttons. Slack's call is accepted only if it is signed (HMAC-SHA256 with that organization's secret, compared in constant time), less than 5 minutes old, and names an incident of that organization (the signature is checked on the raw bytes Slack sent, read before Spring parses the form); the change is recorded with the Slack user's name.
+
+## Uptime, error tracking, custom rules and the assistant
+
+- **Uptime checks.** The worker calls each URL from outside, like a visitor (GET or HEAD, expected status or any status below 400, optional text in the page, timeout, no redirects), every 30 s to 1 h. Checks are claimed with `FOR UPDATE SKIP LOCKED` and run in parallel on virtual threads. The **UPTIME** rule opens an incident on the check's service after N consecutive failures (3 by default), so a site that is completely down is caught even when it can no longer send anything. Private addresses are refused (SSRF) unless `ALLOW_PRIVATE_UPTIME_TARGETS=true` (set in the local Compose demo). The page shows each check's state, availability over 24 h and 7 days, response times and failures.
+- **Error tracking.** Logs may carry an exception class and stack trace (HTTP ingestion fields `exceptionType` and `stackTrace`, sent by the Spring client's Logback appender, or OTLP `exception.*` attributes). The worker groups ERROR logs: same exception thrown from the same application frame (library frames are skipped), or same message once ids, numbers, quoted values, emails, IPs and URLs are removed. Each group has its count, first and last time seen, the versions deployed then, and a status (to handle, fixed, ignored); a fixed error seen again becomes a **regression**. The page highlights the application's frames in the stack trace and links each occurrence to its trace and logs.
+- **Custom rules.** Besides the built-in rules, administrators write their own, for one service or all: logs containing a text (optionally WARN/ERROR only) at least N times, a route's p95 above a threshold, a route's 5xx rate above a threshold, or a new (or regressed) error. They are rules like the others: incidents, silences, notifications, on-call, escalation and runbooks apply to them. A deleted rule that opened incidents is archived.
+- **Assistant.** A chat panel on every page answers questions in plain language ("what happened last night?", "which errors are new?") with Claude, through a tool loop on read-only queries limited to the user's organization: service health, incidents and their history, logs, error groups, uptime checks, deployments. Texts from the monitored applications are redacted and treated as data, never as instructions; the browser keeps the conversation; 20 questions per user per 10 minutes. Needs `ANTHROPIC_API_KEY`, like the incident analysis.
 
 ## Public demo mode
 
@@ -302,6 +309,13 @@ Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at
 | `PUT` | `/api/organization/status-page` | admin | Publish or withdraw the public status page |
 | `GET` | `/api/status/{slug}` | public | Public status page data |
 | `POST` | `/api/integrations/slack/actions` | Slack signature | Take / Resolve buttons of Slack messages |
+| `GET` `POST` | `/api/uptime` | user / developer, admin | Uptime checks with state, availability and latest results; add one |
+| `GET` `PUT` `DELETE` | `/api/uptime/{id}` | user / developer, admin | One check; change or delete it |
+| `GET` | `/api/uptime/{id}/history` | user | Availability and response time per slot (24 h or 7 days), failures |
+| `GET` | `/api/errors`, `/api/errors/{id}` | user | Error groups (status, service, search, sort); one with its stack trace and occurrences |
+| `POST` | `/api/errors/{id}/status` | developer, admin | Mark an error fixed, ignored or to handle |
+| `POST` `PUT` `DELETE` | `/api/rules/custom` | admin | Custom rules (listed with the others by `GET /api/rules`) |
+| `POST` | `/api/assistant/chat` | user | Ask the assistant (503 if not configured, 429 over the limit) |
 
 ## Design notes
 
