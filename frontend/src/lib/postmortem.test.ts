@@ -12,6 +12,7 @@ const incident: Timeline["detail"]["incident"] = {
   serviceName: "commandes",
   ruleType: "HIGH_ERROR_RATE",
   ruleName: "Erreurs élevées",
+  ruleId: 1,
   firstDetectedAt: "2026-10-10T10:05:00Z",
   lastDetectedAt: "2026-10-10T10:12:00Z",
   detectionCount: 12,

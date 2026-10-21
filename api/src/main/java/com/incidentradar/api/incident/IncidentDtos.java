@@ -21,6 +21,7 @@ public final class IncidentDtos {
             String serviceName,
             String ruleType,
             String ruleName,
+            long ruleId,
             Instant firstDetectedAt,
             Instant lastDetectedAt,
             int detectionCount,

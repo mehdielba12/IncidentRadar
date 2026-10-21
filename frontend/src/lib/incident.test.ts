@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeTrigger, formatThreshold } from "./incident";
+import { describeTrigger, formatThreshold, incidentTitle } from "./incident";
 
 const normalize = (s: string) => s.replace(/\s/g, " ");
 
@@ -54,5 +54,16 @@ describe("formatThreshold", () => {
     expect(normalize(formatThreshold("HIGH_ERROR_RATE", 0.05))).toBe("5 %");
     expect(normalize(formatThreshold("HIGH_LATENCY", 1000))).toBe("1 s");
     expect(formatThreshold("SILENT_SERVICE", 60)).toBe("60 s");
+  });
+
+  it("describes custom rules with their own name", () => {
+    expect(incidentTitle({ ruleType: "CUSTOM", serviceName: "paiements", ruleName: "Timeout paiement" })).toBe(
+      "Timeout paiement sur paiements",
+    );
+    expect(incidentTitle({ ruleType: "CUSTOM", serviceName: "paiements", title: "OOM sur paiements" })).toBe("OOM sur paiements");
+    expect(describeTrigger("CUSTOM", { kind: "LOG_PATTERN", matches: 9, pattern: "failed", lastMessage: "Payment failed" })).toBe(
+      "9 logs contenant « failed » (dernier : Payment failed)",
+    );
+    expect(describeTrigger("CUSTOM", { kind: "NEW_ERROR", newErrors: 1, title: "NPE", regression: 0 })).toBe("Nouvelle erreur : NPE");
   });
 });

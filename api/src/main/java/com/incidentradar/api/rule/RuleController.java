@@ -3,6 +3,7 @@ package com.incidentradar.api.rule;
 import com.incidentradar.api.auth.AuthenticatedUser;
 import com.incidentradar.common.incident.AlertRule;
 import com.incidentradar.common.incident.AlertRuleRepository;
+import com.incidentradar.common.incident.CustomKind;
 import com.incidentradar.common.incident.RuleType;
 import com.incidentradar.common.incident.Severity;
 import jakarta.validation.Valid;
@@ -43,7 +44,12 @@ public class RuleController {
             Severity severity,
             boolean enabled,
             String runbook,
-            Instant updatedAt) {
+            Instant updatedAt,
+            /** custom rules only, null otherwise */
+            CustomKind customKind,
+            Long serviceId,
+            String pattern,
+            String logLevel) {
 
         static RuleResponse from(AlertRule r) {
             return new RuleResponse(
@@ -56,7 +62,11 @@ public class RuleController {
                     r.getSeverity(),
                     r.isEnabled(),
                     r.getRunbook(),
-                    r.getUpdatedAt());
+                    r.getUpdatedAt(),
+                    r.getCustomKind(),
+                    r.getServiceId(),
+                    r.getCustomKind() == null ? null : r.getPattern(),
+                    r.getLogLevel());
         }
     }
 
@@ -79,6 +89,7 @@ public class RuleController {
     @Transactional(readOnly = true)
     public List<RuleResponse> list(@AuthenticationPrincipal AuthenticatedUser user) {
         return rules.findByOrganizationIdOrderById(user.organizationId()).stream()
+                .filter(r -> !r.isArchived())
                 .map(RuleResponse::from)
                 .toList();
     }
@@ -92,6 +103,10 @@ public class RuleController {
             @AuthenticationPrincipal AuthenticatedUser admin) {
         var rule = rules.findByIdAndOrganizationId(id, admin.organizationId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Rule not found"));
+        if (rule.getType() == RuleType.CUSTOM) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Custom rules are changed with PUT /api/rules/custom/{id}");
+        }
         if (rule.getType() == RuleType.HIGH_ERROR_RATE && request.threshold() >= 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The error rate threshold is a ratio below 1");
         }

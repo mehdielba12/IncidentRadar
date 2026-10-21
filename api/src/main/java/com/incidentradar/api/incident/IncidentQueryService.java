@@ -21,7 +21,7 @@ public class IncidentQueryService {
 
     private static final String SELECT = """
             SELECT i.id, i.title, i.status, i.severity, i.service_id, s.name AS service_name,
-                   r.type AS rule_type, r.name AS rule_name, i.first_detected_at, i.last_detected_at,
+                   r.type AS rule_type, r.name AS rule_name, i.rule_id, i.first_detected_at, i.last_detected_at,
                    i.detection_count, i.condition_active, CAST(i.trigger_values AS TEXT) AS trigger_values,
                    i.assignee_id, u.full_name AS assignee_name, i.resolved_at
             FROM incidents i
@@ -108,6 +108,7 @@ public class IncidentQueryService {
                 rs.getString("service_name"),
                 rs.getString("rule_type"),
                 rs.getString("rule_name"),
+                rs.getLong("rule_id"),
                 instant(rs.getTimestamp("first_detected_at")),
                 instant(rs.getTimestamp("last_detected_at")),
                 rs.getInt("detection_count"),

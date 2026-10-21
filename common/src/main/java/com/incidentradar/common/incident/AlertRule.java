@@ -55,6 +55,23 @@ public class AlertRule {
     @Column(nullable = false)
     private String runbook = "";
 
+    /** Custom rules only: what they watch, the service they target (null: all), their pattern or route. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "custom_kind", updatable = false)
+    private CustomKind customKind;
+
+    @Column(name = "service_id")
+    private Long serviceId;
+
+    @Column(nullable = false)
+    private String pattern = "";
+
+    @Column(name = "log_level")
+    private String logLevel;
+
+    @Column(nullable = false)
+    private boolean archived;
+
     protected AlertRule() {
         // for JPA
     }
@@ -66,6 +83,26 @@ public class AlertRule {
         this.severity = severity;
         this.enabled = enabled;
         this.updatedAt = Instant.now();
+    }
+
+    public CustomKind getCustomKind() {
+        return customKind;
+    }
+
+    public Long getServiceId() {
+        return serviceId;
+    }
+
+    public String getPattern() {
+        return pattern;
+    }
+
+    public String getLogLevel() {
+        return logLevel;
+    }
+
+    public boolean isArchived() {
+        return archived;
     }
 
     public Long getId() {

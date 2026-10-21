@@ -105,7 +105,133 @@ public class RuleEvaluator {
             case ANOMALY -> anomalies(rule, now);
             case SLO_BURN -> burnRates(rule, now);
             case UPTIME -> uptime(rule, now);
+            case CUSTOM -> custom(rule, now);
         };
+    }
+
+    /** A custom rule: one query per kind, limited to its service when it targets one. */
+    private List<Detection> custom(AlertRule rule, Instant now) {
+        var params = new MapSqlParameterSource()
+                .addValue("now", Timestamp.from(now))
+                .addValue("since", Timestamp.from(now.minusSeconds(rule.getWindowSeconds())))
+                .addValue("threshold", rule.getThreshold())
+                .addValue("minRequests", rule.getMinRequests())
+                .addValue("organizationId", rule.getOrganizationId())
+                .addValue("service", rule.getServiceId())
+                .addValue("pattern", rule.getPattern())
+                .addValue("like", "%" + likeEscape(rule.getPattern()) + "%")
+                .addValue("level", rule.getLogLevel());
+        String services = " FROM services s";
+        String scope = " s.active AND s.organization_id = :organizationId"
+                + " AND (CAST(:service AS BIGINT) IS NULL OR s.id = :service) ";
+        String kind = rule.getCustomKind().name();
+        return switch (rule.getCustomKind()) {
+            case LOG_PATTERN ->
+                jdbc.query(
+                        "SELECT s.id, s.name, count(*) AS matches, (array_agg(l.message ORDER BY l.ts DESC))[1] AS last"
+                                + services
+                                + " JOIN log_events l ON l.service_id = s.id AND l.ts >= :since AND l.ts < :now"
+                                + " WHERE" + scope
+                                + "   AND l.message ILIKE :like ESCAPE '\\'"
+                                + "   AND (CAST(:level AS TEXT) IS NULL OR l.level = 'ERROR' OR l.level = :level)"
+                                + " GROUP BY s.id, s.name HAVING count(*) >= :threshold",
+                        params,
+                        (rs, i) -> new Detection(
+                                rs.getLong("id"),
+                                rs.getString("name"),
+                                json(
+                                        "kind", kind,
+                                        "pattern", rule.getPattern(),
+                                        "matches", rs.getLong("matches"),
+                                        "threshold", rule.getThreshold(),
+                                        "windowSeconds", rule.getWindowSeconds(),
+                                        "lastMessage", clip(rs.getString("last")))));
+            case ROUTE_LATENCY ->
+                jdbc.query(
+                        "SELECT s.id, s.name, count(*) AS requests,"
+                                + " percentile_cont(0.95) WITHIN GROUP (ORDER BY m.duration_ms) AS p95"
+                                + services
+                                + " JOIN request_metrics m ON m.service_id = s.id AND m.ts >= :since AND m.ts < :now"
+                                + "      AND m.route = :pattern"
+                                + " WHERE" + scope
+                                + " GROUP BY s.id, s.name HAVING count(*) >= :minRequests"
+                                + "   AND percentile_cont(0.95) WITHIN GROUP (ORDER BY m.duration_ms) > :threshold",
+                        params,
+                        (rs, i) -> new Detection(
+                                rs.getLong("id"),
+                                rs.getString("name"),
+                                json(
+                                        "kind", kind,
+                                        "route", rule.getPattern(),
+                                        "requests", rs.getLong("requests"),
+                                        "p95Ms", rs.getDouble("p95"),
+                                        "thresholdMs", rule.getThreshold(),
+                                        "windowSeconds", rule.getWindowSeconds())));
+            case ROUTE_ERROR_RATE ->
+                jdbc.query(
+                        "SELECT s.id, s.name, count(*) AS requests,"
+                                + " count(*) FILTER (WHERE m.http_status >= 500) AS errors"
+                                + services
+                                + " JOIN request_metrics m ON m.service_id = s.id AND m.ts >= :since AND m.ts < :now"
+                                + "      AND m.route = :pattern"
+                                + " WHERE" + scope
+                                + " GROUP BY s.id, s.name HAVING count(*) >= :minRequests"
+                                + "   AND CAST(count(*) FILTER (WHERE m.http_status >= 500) AS DOUBLE PRECISION) / count(*) > :threshold",
+                        params,
+                        (rs, i) -> {
+                            long requests = rs.getLong("requests");
+                            long errors = rs.getLong("errors");
+                            return new Detection(
+                                    rs.getLong("id"),
+                                    rs.getString("name"),
+                                    json(
+                                            "kind",
+                                            kind,
+                                            "route",
+                                            rule.getPattern(),
+                                            "requests",
+                                            requests,
+                                            "errors",
+                                            errors,
+                                            "errorRate",
+                                            (double) errors / requests,
+                                            "threshold",
+                                            rule.getThreshold(),
+                                            "windowSeconds",
+                                            rule.getWindowSeconds()));
+                        });
+            case NEW_ERROR ->
+                jdbc.query(
+                        "SELECT s.id, s.name, count(*) AS groups, (array_agg(g.title ORDER BY g.first_seen DESC))[1] AS title,"
+                                + " bool_or(g.regressed_at >= :since) AS regression"
+                                + services
+                                + " JOIN error_groups g ON g.service_id = s.id AND g.status = 'UNRESOLVED'"
+                                + "      AND (g.first_seen >= :since OR g.regressed_at >= :since) AND g.occurrences >= :threshold"
+                                + "      AND (CAST(:pattern AS TEXT) = '' OR g.title ILIKE :like ESCAPE '\\')"
+                                + " WHERE" + scope
+                                + " GROUP BY s.id, s.name",
+                        params,
+                        (rs, i) -> new Detection(
+                                rs.getLong("id"),
+                                rs.getString("name"),
+                                json(
+                                        "kind", kind,
+                                        "newErrors", rs.getLong("groups"),
+                                        "title", clip(rs.getString("title")),
+                                        "regression", rs.getBoolean("regression") ? 1 : 0,
+                                        "windowSeconds", rule.getWindowSeconds())));
+        };
+    }
+
+    static String likeEscape(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static String clip(String s) {
+        if (s == null) {
+            return "";
+        }
+        return s.length() <= 300 ? s : s.substring(0, 299) + "…";
     }
 
     /**
