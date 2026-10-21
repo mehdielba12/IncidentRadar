@@ -121,7 +121,8 @@ export default function MetricChart({
         stroke="var(--muted)"
         fontSize={11}
         width={56}
-        domain={domain}
+        // All zeros would give recharts' default 0 to 4 (400 % for a rate): show up to twice the threshold instead.
+        domain={domain ?? (threshold ? [0, (max: number) => (max > 0 ? max : threshold.value * 2)] : undefined)}
         tickFormatter={(v: number) => format(v)}
         tickLine={false}
         axisLine={false}
