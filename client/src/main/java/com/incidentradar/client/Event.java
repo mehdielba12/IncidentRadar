@@ -48,6 +48,13 @@ final class Event {
         return e;
     }
 
+    static Event metric(Instant at, String name, double value) {
+        var e = new Event("metric", at);
+        e.fields.put("name", name);
+        e.fields.put("value", value);
+        return e;
+    }
+
     static Event heartbeat(Instant at) {
         return new Event("heartbeat", at);
     }

@@ -167,4 +167,48 @@ class CustomRuleTest {
         jdbc.update("DELETE FROM silences");
         jdbc.update("DELETE FROM users WHERE id = ?", user);
     }
+
+    private void metric(long service, String name, double value, Instant at) {
+        jdbc.update(
+                "INSERT INTO metric_points (service_id, event_id, ts, name, value) VALUES (?, ?, ?, ?, ?)",
+                service,
+                UUID.randomUUID(),
+                Timestamp.from(at),
+                name,
+                value);
+    }
+
+    @Test
+    void businessMetricsAlertWhenTheyFallRiseOrDropAgainstTheDayBefore() {
+        jdbc.update("TRUNCATE metric_points, metric_definitions");
+        // Yesterday at the same time: 40 orders in the window on paiements, 2 on stock.
+        for (int i = 0; i < 40; i++) {
+            metric(paiements, "orders", 1, NOW.minusSeconds(86_400 + 60));
+        }
+        metric(stock, "orders", 1, NOW.minusSeconds(86_400 + 60));
+        metric(stock, "orders", 1, NOW.minusSeconds(86_400 + 60));
+        // Now: 4 orders on paiements (-90 %), none on stock (but its baseline is too small to alert).
+        for (int i = 0; i < 4; i++) {
+            metric(paiements, "orders", 1, NOW.minusSeconds(60));
+        }
+        rule("Commandes en chute", "METRIC_DROP", null, "orders", null, 0.5, 10);
+        rule("Peu de commandes", "METRIC_BELOW", stock, "orders", null, 1, 1);
+        rule("Paniers élevés", "METRIC_ABOVE", null, "cart_value", null, 1000, 1);
+        // A gauge: the average counts, not the sum.
+        jdbc.update(
+                "INSERT INTO metric_definitions (service_id, name, aggregation) VALUES (?, 'cart_value', 'AVG')",
+                paiements);
+        metric(paiements, "cart_value", 900, NOW.minusSeconds(30));
+        metric(paiements, "cart_value", 1300, NOW.minusSeconds(20));
+
+        job.evaluateAll(NOW);
+        assertThat(openTitles())
+                .containsExactly(
+                        "Commandes en chute sur paiements",
+                        "Paniers élevés sur paiements",
+                        "Peu de commandes sur stock");
+        assertThat(jdbc.queryForObject(
+                        "SELECT trigger_values::text FROM incidents WHERE title LIKE 'Commandes%'", String.class))
+                .contains("\"value\": 4.0000", "\"baseline\": 40.0000", "\"drop\": 0.9000");
+    }
 }

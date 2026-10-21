@@ -130,7 +130,7 @@ French or English (detected from the browser, switchable at any time; every text
 - **Investigation.** The incident page is split into tabs (overview, timeline, replay, AI analysis) kept in the URL; a cited piece of evidence opens the timeline on it.
 - **Logs and lists.** Sort by column, saved filter views, CSV export (formula injection neutralised), JSON messages pretty-printed, the logs around a line and those of the same request, page sizes up to 200.
 - **Accounts.** Profile page (name, language and theme saved to the account, password change ending the other sessions), invitations by link or email (7 days, single use, only a hash stored).
-- **Keyboard.** `g` then `d`/`i`/`m`/`s`/`l`/`e`/`t`/`u`/`r`/`a`/`o`/`p` to navigate, `/` to search, `?` for the list.
+- **Keyboard.** `g` then `d`/`i`/`m`/`s`/`l`/`e`/`t`/`u`/`b`/`r`/`a`/`o`/`p` to navigate, `/` to search, `?` for the list.
 - **Accessibility and weight.** An axe-core audit runs in the E2E suite on every page in both themes (WCAG 2.1 AA, no serious violation); the application shell is 35 kB, libraries and charts load separately.
 
 ## Detection rules
@@ -178,6 +178,10 @@ The request id travels between services (client-spring propagates `X-Request-Id`
 - **Error tracking.** Logs may carry an exception class and stack trace (HTTP ingestion fields `exceptionType` and `stackTrace`, sent by the Spring client's Logback appender, or OTLP `exception.*` attributes). The worker groups ERROR logs: same exception thrown from the same application frame (library frames are skipped), or same message once ids, numbers, quoted values, emails, IPs and URLs are removed. Each group has its count, first and last time seen, the versions deployed then, and a status (to handle, fixed, ignored); a fixed error seen again becomes a **regression**. The page highlights the application's frames in the stack trace and links each occurrence to its trace and logs.
 - **Custom rules.** Besides the built-in rules, administrators write their own, for one service or all: logs containing a text (optionally WARN/ERROR only) at least N times, a route's p95 above a threshold, a route's 5xx rate above a threshold, or a new (or regressed) error. They are rules like the others: incidents, silences, notifications, on-call, escalation and runbooks apply to them. A deleted rule that opened incidents is archived.
 - **Assistant.** A chat panel on every page answers questions in plain language ("what happened last night?", "which errors are new?") with Claude, through a tool loop on read-only queries limited to the user's organization: service health, incidents and their history, logs, error groups, uptime checks, deployments. Texts from the monitored applications are redacted and treated as data, never as instructions; the browser keeps the conversation; 20 questions per user per 10 minutes. Needs `ANTHROPIC_API_KEY`, like the incident analysis.
+
+## Business metrics
+
+Applications send numbers about what they do as `metric` events (`{"type": "metric", "name": "orders", "value": 1}`, or `client.metric("orders", 1)` with the Java client; the demo order service sends `orders` and `order_amount`). Each metric is a counter (values add up) or a gauge (values are averaged). The business metrics page shows the last hour against the same hour the day before, and each metric over 24 hours or 7 days with the previous period drawn behind it. Three custom rule kinds watch them: below a threshold, above a threshold, and a **drop against the same window the day before** (e.g. orders −50 %, only when the day before had enough to compare), which catches an outage that raises no error at all. Points are kept 35 days.
 
 ## War room and weekly reports
 
@@ -328,6 +332,9 @@ Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at
 | `GET` | `/api/reports`, `/api/reports/{monday}` | user | Weekly reports; a week not stored yet is previewed |
 | `POST` | `/api/reports/{monday}/send` | admin | Generate (once) and email a week's report now |
 | `PUT` | `/api/reports/settings` | admin | Turn the Monday email on or off |
+| `GET` | `/api/business-metrics` | user | Business metrics with their last hour against the day before |
+| `GET` | `/api/business-metrics/{serviceId}/{name}` | user | One metric over 24 h or 7 days, with the period before |
+| `PUT` | `/api/business-metrics/{serviceId}/{name}` | developer, admin | Display name, unit, counter or gauge |
 
 ## Design notes
 

@@ -34,6 +34,7 @@ export type IconName =
   | "errors"
   | "assistant"
   | "report"
+  | "business"
   | "silence"
   | "oncall"
   | "search"
@@ -114,6 +115,11 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M3 5h8M6 10h10M9 15h7M12 20h9" />
       <path d="M3 3v18" />
+    </>
+  ),
+  business: (
+    <>
+      <path d="M3 21h18M5 21V10M10 21V5M15 21v-8M20 21V8" />
     </>
   ),
   report: (

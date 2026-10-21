@@ -136,6 +136,20 @@ function describeCustomTrigger(values: Record<string, unknown>, num: (key: strin
         threshold: formatPercent(num("threshold")),
         requests: formatCount(num("requests") ?? 0),
       });
+    case "METRIC_BELOW":
+    case "METRIC_ABOVE":
+      return t(values.kind === "METRIC_BELOW" ? "trigger.CUSTOM.METRIC_BELOW" : "trigger.CUSTOM.METRIC_ABOVE", {
+        metric: String(values.metric ?? ""),
+        value: formatNumber(num("value") ?? 0),
+        threshold: formatNumber(num("threshold") ?? 0),
+      });
+    case "METRIC_DROP":
+      return t("trigger.CUSTOM.METRIC_DROP", {
+        metric: String(values.metric ?? ""),
+        drop: formatPercent(num("drop")),
+        value: formatNumber(num("value") ?? 0),
+        baseline: formatNumber(num("baseline") ?? 0),
+      });
     case "NEW_ERROR":
       return t(num("regression") ? "trigger.CUSTOM.REGRESSION" : "trigger.CUSTOM.NEW_ERROR", {
         count: num("newErrors") ?? 0,

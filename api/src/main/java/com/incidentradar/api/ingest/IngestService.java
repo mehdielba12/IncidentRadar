@@ -27,6 +27,7 @@ public class IngestService {
     static final Duration MAX_AGE = Duration.ofDays(7); // older events would be purged anyway
     static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
     private static final Set<String> LEVELS = Set.of("TRACE", "DEBUG", "INFO", "WARN", "ERROR");
+    static final java.util.regex.Pattern METRIC_NAME = java.util.regex.Pattern.compile("^[a-z][a-z0-9_.]{0,63}$");
     /** Longer exception details are cut, not rejected: the start of a stack trace is what matters. */
     static final int MAX_EXCEPTION_TYPE = 200;
 
@@ -60,6 +61,7 @@ public class IngestService {
         var requests = new ArrayList<IngestEvent>();
         var heartbeats = new ArrayList<IngestEvent>();
         var deployments = new ArrayList<IngestEvent>();
+        var metrics = new ArrayList<IngestEvent>();
 
         Instant now = clock.instant();
         for (int i = 0; i < events.size(); i++) {
@@ -74,6 +76,7 @@ public class IngestService {
                 case "request" -> requests.add(event);
                 case "heartbeat" -> heartbeats.add(event);
                 case "deployment" -> deployments.add(event);
+                case "metric" -> metrics.add(event);
                 default -> throw new IllegalStateException("validated above");
             }
         }
@@ -109,6 +112,12 @@ public class IngestService {
                 serviceId,
                 deployments,
                 e -> new Object[] {e.version(), e.description() == null ? "" : e.description()});
+        stored += insert(
+                "INSERT INTO metric_points (service_id, event_id, ts, name, value) VALUES (?, ?, ?, ?, ?)"
+                        + " ON CONFLICT (service_id, event_id) DO NOTHING",
+                serviceId,
+                metrics,
+                e -> new Object[] {e.name(), e.value()});
 
         int valid = events.size() - rejected.size();
         return new IngestResult(stored, valid - stored, rejected);
@@ -197,6 +206,14 @@ public class IngestService {
                 }
                 yield e.description() != null && e.description().length() > 500
                         ? "description exceeds 500 characters"
+                        : null;
+            }
+            case "metric" -> {
+                if (e.name() == null || !METRIC_NAME.matcher(e.name()).matches()) {
+                    yield "name is required: 1 to 64 lowercase letters, digits, _ or ., starting with a letter";
+                }
+                yield e.value() == null || e.value().isNaN() || e.value().isInfinite()
+                        ? "value must be a finite number"
                         : null;
             }
             default -> "unknown type '" + e.type() + "'";
