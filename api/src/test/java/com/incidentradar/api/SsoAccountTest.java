@@ -64,7 +64,7 @@ class SsoAccountTest extends IntegrationTest {
                         "SELECT count(*) FROM alert_rules WHERE organization_id = ?",
                         Long.class,
                         user.getOrganizationId()))
-                .isEqualTo(5);
+                .isEqualTo(6);
 
         // Later sign-ins go by the provider's subject, even if the email changed there.
         assertThat(sso.signIn(google("sub-1", "alice.martin@elsewhere.test", true))

@@ -944,6 +944,27 @@ export const fr = {
   "custom.summary.ROUTE_ERROR_RATE": "5xx de {pattern} > {threshold} sur {window} min",
   "custom.summary.NEW_ERROR": "Nouvelle erreur vue au moins {threshold} fois||Nouvelle erreur vue au moins {threshold} fois",
   "custom.on": "sur {service}",
+  // --- assistant ---
+  "assistant.title": "Assistant",
+  "assistant.open": "Poser une question à l'assistant",
+  "assistant.intro": "Posez une question sur vos services : l'assistant lit vos métriques, incidents, logs, erreurs, vérifications et déploiements pour y répondre. Il ne modifie rien.",
+  "assistant.disabled": "L'assistant IA n'est pas configuré sur cette instance (clé ANTHROPIC_API_KEY absente).",
+  "assistant.suggest.health": "Quel est l'état de mes services en ce moment ?",
+  "assistant.suggest.night": "Que s'est-il passé ces 12 dernières heures ?",
+  "assistant.suggest.errors": "Quelles erreurs sont nouvelles ou en régression ?",
+  "assistant.placeholder": "Votre question… (Entrée pour envoyer)",
+  "assistant.send": "Envoyer",
+  "assistant.clear": "Nouvelle conversation",
+  "assistant.thinking": "L'assistant consulte vos données…",
+  "assistant.consulted": "Consulté :",
+  "assistant.foot": "Réponses générées par IA à partir de vos données : vérifiez avant d'agir.",
+  "assistant.tool.services_health": "santé des services",
+  "assistant.tool.list_incidents": "incidents",
+  "assistant.tool.get_incident": "détail d'incident",
+  "assistant.tool.search_logs": "logs",
+  "assistant.tool.error_groups": "erreurs",
+  "assistant.tool.uptime_checks": "uptime",
+  "assistant.tool.deployments": "déploiements",
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof fr;

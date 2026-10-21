@@ -32,6 +32,7 @@ export type IconName =
   | "traces"
   | "uptime"
   | "errors"
+  | "assistant"
   | "silence"
   | "oncall"
   | "search"
@@ -112,6 +113,12 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M3 5h8M6 10h10M9 15h7M12 20h9" />
       <path d="M3 3v18" />
+    </>
+  ),
+  assistant: (
+    <>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5v-8Z" />
+      <path d="m12 6.5.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9.9-1.9Z" />
     </>
   ),
   errors: (

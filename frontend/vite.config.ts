@@ -24,6 +24,6 @@ export default defineConfig({
   test: {
     environment: "node",
     // Playwright end-to-end tests live in e2e/ and run with `npm run e2e`.
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },
 });
