@@ -145,7 +145,7 @@ export interface LogPage {
   total: number;
 }
 
-export type RuleType = "HIGH_ERROR_RATE" | "HIGH_LATENCY" | "SILENT_SERVICE" | "ANOMALY" | "SLO_BURN";
+export type RuleType = "HIGH_ERROR_RATE" | "HIGH_LATENCY" | "SILENT_SERVICE" | "ANOMALY" | "SLO_BURN" | "UPTIME";
 export type Severity = "CRITICAL" | "WARNING";
 export type IncidentStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
 
@@ -153,7 +153,7 @@ export interface AlertRule {
   id: number;
   type: RuleType;
   name: string;
-  /** HIGH_ERROR_RATE: ratio 0..1; HIGH_LATENCY: ms; SILENT_SERVICE: seconds; ANOMALY: standard deviations; SLO_BURN: burn rate */
+  /** HIGH_ERROR_RATE: ratio 0..1; HIGH_LATENCY: ms; SILENT_SERVICE: seconds; ANOMALY: standard deviations; SLO_BURN: burn rate; UPTIME: consecutive failures */
   threshold: number;
   windowSeconds: number;
   minRequests: number;
@@ -515,4 +515,46 @@ export interface Trace {
   durationMs: number;
   spans: Span[];
   logs: LogEntry[];
+}
+
+export type UptimeState = "UP" | "DOWN" | "PENDING" | "PAUSED";
+
+export interface UptimePoint {
+  time: string;
+  ok: boolean;
+  statusCode: number | null;
+  latencyMs: number | null;
+  error: string | null;
+}
+
+/** An URL called by the worker from outside, like a visitor. */
+export interface UptimeCheck {
+  id: number;
+  serviceId: number;
+  serviceName: string;
+  name: string;
+  url: string;
+  method: "GET" | "HEAD";
+  /** null: any status below 400 */
+  expectedStatus: number | null;
+  keyword: string;
+  intervalSeconds: number;
+  timeoutMs: number;
+  enabled: boolean;
+  createdAt: string;
+  state: UptimeState;
+  last: UptimePoint | null;
+  availability24h: number | null;
+  availability7d: number | null;
+  averageLatency24h: number | null;
+  downSince: string | null;
+  /** last results, oldest first */
+  recent: UptimePoint[];
+}
+
+export interface UptimeHistory {
+  hours: number;
+  bucketMinutes: number;
+  buckets: { time: string; checks: number; failures: number; averageLatencyMs: number | null; maxLatencyMs: number | null }[];
+  failures: UptimePoint[];
 }

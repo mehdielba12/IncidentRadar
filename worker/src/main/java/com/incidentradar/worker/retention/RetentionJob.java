@@ -55,6 +55,7 @@ public class RetentionJob {
         total += jdbc.update(
                 "DELETE FROM request_minutes WHERE minute < ?", Timestamp.from(now.minus(ROLLUP_RETENTION)));
         total += jdbc.update("DELETE FROM service_calls WHERE minute < ?", Timestamp.from(now.minus(ROLLUP_RETENTION)));
+        total += jdbc.update("DELETE FROM uptime_results WHERE ts < ?", Timestamp.from(now.minus(ROLLUP_RETENTION)));
         // Housekeeping: delivered notifications after 30 days, rate-limit buckets idle for a day.
         total += jdbc.update(
                 "DELETE FROM notification_outbox WHERE sent_at < ?", Timestamp.from(now.minus(Duration.ofDays(30))));

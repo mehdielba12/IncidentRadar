@@ -47,6 +47,9 @@ incidentradar:
     email-from: ${NOTIFY_EMAIL_FROM:incidentradar@localhost}
     # Organizations' own webhooks may not reach private addresses (SSRF); true only for a trusted, single-team instance.
     allow-private-webhooks: ${ALLOW_PRIVATE_WEBHOOKS:false}
+  uptime:
+    # Uptime checks may not target private addresses (SSRF) unless the instance monitors its own network.
+    allow-private-targets: ${ALLOW_PRIVATE_UPTIME_TARGETS:false}
   worker:
     evaluation-interval-ms: 10000
     retention: 7d

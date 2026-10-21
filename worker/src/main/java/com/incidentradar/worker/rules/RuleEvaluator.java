@@ -104,7 +104,59 @@ public class RuleEvaluator {
                 });
             case ANOMALY -> anomalies(rule, now);
             case SLO_BURN -> burnRates(rule, now);
+            case UPTIME -> uptime(rule, now);
         };
+    }
+
+    /**
+     * Services with at least one enabled uptime check whose last {@code threshold} results all failed. One incident
+     * per service: several failing checks of the same service are listed in it.
+     */
+    private List<Detection> uptime(AlertRule rule, Instant now) {
+        int failures = Math.max(1, (int) Math.round(rule.getThreshold()));
+        var params = new MapSqlParameterSource()
+                .addValue("now", Timestamp.from(now))
+                .addValue("failures", failures)
+                .addValue("organizationId", rule.getOrganizationId());
+        return jdbc.query("""
+                WITH recent AS (
+                    SELECT c.id, c.service_id, c.name, r.ok, r.status_code, r.error,
+                           row_number() OVER (PARTITION BY c.id ORDER BY r.ts DESC) AS n
+                    FROM uptime_checks c
+                    JOIN uptime_results r ON r.check_id = c.id
+                         AND r.ts > CAST(:now AS timestamptz) - interval '1 day' AND r.ts <= :now
+                    WHERE c.enabled AND c.organization_id = :organizationId
+                ), failing AS (
+                    SELECT id, service_id, name,
+                           max(status_code) FILTER (WHERE n = 1) AS status_code,
+                           max(error) FILTER (WHERE n = 1) AS error
+                    FROM recent WHERE n <= :failures
+                    GROUP BY id, service_id, name
+                    HAVING count(*) = :failures AND bool_and(NOT ok)
+                )
+                SELECT s.id, s.name, count(*) AS checks, string_agg(f.name, ', ' ORDER BY f.name) AS names,
+                       (array_agg(f.status_code ORDER BY f.name))[1] AS status_code,
+                       (array_agg(f.error ORDER BY f.name))[1] AS error
+                FROM failing f JOIN services s ON s.id = f.service_id AND s.active
+                GROUP BY s.id, s.name
+                """, params, (rs, i) -> {
+            Integer status = (Integer) rs.getObject("status_code");
+            String error = rs.getString("error");
+            return new Detection(
+                    rs.getLong("id"),
+                    rs.getString("name"),
+                    json(
+                            "failingChecks",
+                            rs.getLong("checks"),
+                            "checks",
+                            rs.getString("names"),
+                            "consecutiveFailures",
+                            failures,
+                            "lastStatus",
+                            status == null ? 0 : status,
+                            "lastError",
+                            error == null ? "" : error));
+        });
     }
 
     /**
@@ -275,6 +327,28 @@ public class RuleEvaluator {
     }
 
     /** Builds a flat JSON object from key/value pairs (numbers and plain strings only). */
+    /** JSON string content: quotes, backslashes and control characters escaped (values may come from outside). */
+    static String escape(String s) {
+        var out = new StringBuilder(s.length());
+        for (char c : s.toCharArray()) {
+            switch (c) {
+                case '"' -> out.append("\\\"");
+                case '\\' -> out.append("\\\\");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        out.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        return out.toString();
+    }
+
     static String json(Object... keyValues) {
         var out = new StringBuilder("{");
         for (int i = 0; i < keyValues.length; i += 2) {
@@ -288,7 +362,7 @@ public class RuleEvaluator {
             } else if (value instanceof Number n) {
                 out.append(n);
             } else {
-                out.append('"').append(value).append('"');
+                out.append('"').append(escape(String.valueOf(value))).append('"');
             }
         }
         return out.append('}').toString();

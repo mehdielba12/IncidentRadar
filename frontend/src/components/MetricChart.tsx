@@ -40,6 +40,10 @@ interface Props {
   syncId?: string;
   /** Called with the selected period when the user drags across the chart. */
   onZoom?: (from: number, to: number) => void;
+  /** 0 is a measured value (availability), not "nothing happened" */
+  zeroIsData?: boolean;
+  /** fixed value axis, e.g. [0, 1] for a ratio */
+  domain?: [number, number];
 }
 
 /** Time chart with deployments drawn as vertical markers (a time hint, not a proven cause). */
@@ -57,10 +61,12 @@ export default function MetricChart({
   current,
   syncId,
   onZoom,
+  zeroIsData = false,
+  domain,
 }: Props) {
   const gradient = useId().replace(/:/g, "");
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
-  const hasValues = data.some((p) => p[dataKey] !== null && p[dataKey] !== 0);
+  const hasValues = data.some((p) => p[dataKey] !== null && (zeroIsData || p[dataKey] !== 0));
   const tick = (time: number) => formatTime(new Date(time).toISOString());
 
   // Drag to zoom: the selected minutes become the dashboard's period.
@@ -105,6 +111,7 @@ export default function MetricChart({
         stroke="var(--muted)"
         fontSize={11}
         width={56}
+        domain={domain}
         tickFormatter={(v: number) => format(v)}
         tickLine={false}
         axisLine={false}
