@@ -33,6 +33,8 @@ export function formatThreshold(type: RuleType, threshold: number): string {
       return `${formatCount(threshold)} ${t("unit.stddev")}`;
     case "SLO_BURN":
       return `× ${formatCount(threshold)}`;
+    case "UPTIME":
+      return t("unit.failures", { count: threshold });
   }
 }
 
@@ -77,6 +79,12 @@ export function describeTrigger(type: RuleType, values: Record<string, number | 
         threshold: rate("threshold"),
       });
     }
+    case "UPTIME":
+      return t("trigger.UPTIME", {
+        checks: String(values.checks ?? "?"),
+        count: num("consecutiveFailures") ?? 0,
+        error: String(values.lastError || t("common.none")),
+      });
   }
 }
 

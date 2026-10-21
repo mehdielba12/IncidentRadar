@@ -16,5 +16,10 @@ public enum RuleType {
      * For services with an SLO: the error budget burns faster than the threshold (burn rate) over the window
      * and over its last twelfth, so a short spike alone does not alert and a stopped burn clears quickly.
      */
-    SLO_BURN
+    SLO_BURN,
+    /**
+     * An uptime check of the service failed this many times in a row (threshold = consecutive failures): the
+     * site does not answer, or answers wrong, to a request made from outside like a visitor's.
+     */
+    UPTIME
 }

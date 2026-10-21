@@ -7,7 +7,7 @@ import java.net.URI;
 import java.net.UnknownHostException;
 
 /**
- * Keeps an organization's webhook from reaching the platform's own network (SSRF): the worker would
+ * Keeps an organization's webhook (and uptime checks) from reaching the platform's own network (SSRF): the worker would
  * otherwise POST, from inside the cluster, to whatever address a tenant typed in, such as a cloud metadata
  * endpoint or an internal service. Every address the host resolves to must be public.
  *
@@ -15,11 +15,11 @@ import java.net.UnknownHostException;
  * address here and to a private one a moment later (DNS rebinding) is not covered; network egress rules are
  * the complete answer.
  */
-final class WebhookAddressPolicy {
+public final class WebhookAddressPolicy {
 
     private WebhookAddressPolicy() {}
 
-    static void check(URI uri) throws IOException {
+    public static void check(URI uri) throws IOException {
         String scheme = uri.getScheme();
         if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme) || uri.getHost() == null) {
             throw new IOException("webhook URL must be http(s) with a host");

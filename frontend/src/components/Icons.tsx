@@ -30,6 +30,7 @@ export type IconName =
   | "users"
   | "organization"
   | "traces"
+  | "uptime"
   | "silence"
   | "oncall"
   | "search"
@@ -110,6 +111,11 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M3 5h8M6 10h10M9 15h7M12 20h9" />
       <path d="M3 3v18" />
+    </>
+  ),
+  uptime: (
+    <>
+      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
     </>
   ),
   silence: (

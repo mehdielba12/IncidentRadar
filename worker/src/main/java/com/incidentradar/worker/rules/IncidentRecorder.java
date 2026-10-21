@@ -134,6 +134,7 @@ public class IncidentRecorder {
             case SILENT_SERVICE -> "Aucun heartbeat reçu de " + serviceName;
             case ANOMALY -> "Comportement inhabituel sur " + serviceName;
             case SLO_BURN -> "Budget d'erreurs consommé trop vite sur " + serviceName;
+            case UPTIME -> serviceName + " ne répond plus aux vérifications externes";
         };
     }
 }

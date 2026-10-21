@@ -17,6 +17,7 @@ const UNIT: Record<RuleType, { label: () => string; toInput: (v: number) => numb
   SILENT_SERVICE: { label: () => "s", toInput: (v) => v, fromInput: (v) => v },
   ANOMALY: { label: () => t("unit.stddev"), toInput: (v) => v, fromInput: (v) => v },
   SLO_BURN: { label: () => t("unit.budget"), toInput: (v) => v, fromInput: (v) => v },
+  UPTIME: { label: () => t("unit.failuresShort"), toInput: (v) => v, fromInput: (v) => Math.round(v) },
 };
 
 export default function RulesPage() {
@@ -137,7 +138,7 @@ function RuleEditor({ rule }: { rule: AlertRule }) {
     save.mutate();
   }
 
-  const silent = rule.type === "SILENT_SERVICE";
+  const silent = rule.type === "SILENT_SERVICE" || rule.type === "UPTIME";
   return (
     <form className="card grid" style={{ gap: 12 }} onSubmit={submit}>
       <RuleHeader rule={rule} />
@@ -149,7 +150,7 @@ function RuleEditor({ rule }: { rule: AlertRule }) {
             required
             min={0.01}
             step="any"
-            max={rule.type === "HIGH_ERROR_RATE" ? 99.99 : rule.type === "ANOMALY" ? 10 : rule.type === "SLO_BURN" ? 1000 : undefined}
+            max={rule.type === "HIGH_ERROR_RATE" ? 99.99 : rule.type === "ANOMALY" || rule.type === "UPTIME" ? 10 : rule.type === "SLO_BURN" ? 1000 : undefined}
             value={form.threshold}
             onChange={(e) => setForm({ ...form, threshold: Number(e.target.value) })}
             style={{ width: 110 }}

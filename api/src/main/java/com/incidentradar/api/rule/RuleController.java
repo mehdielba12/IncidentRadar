@@ -100,6 +100,11 @@ public class RuleController {
                     HttpStatus.BAD_REQUEST,
                     "The anomaly threshold is a number of standard deviations between 1 and 10");
         }
+        if (rule.getType() == RuleType.UPTIME
+                && (request.threshold() < 1 || request.threshold() > 10 || request.threshold() % 1 != 0)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "The uptime threshold is a whole number of consecutive failures (1 to 10)");
+        }
         if (rule.getType() == RuleType.SLO_BURN && (request.threshold() < 1 || request.threshold() > 1000)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The burn rate threshold is between 1 and 1000");
         }

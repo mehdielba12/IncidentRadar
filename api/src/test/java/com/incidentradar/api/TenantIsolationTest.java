@@ -88,7 +88,7 @@ class TenantIsolationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.role").value("ADMIN"))
                 .andExpect(jsonPath("$.organization.name").value("Acme"));
         mvc.perform(get("/api/rules").header(AUTHORIZATION, adminB))
-                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$.length()").value(6))
                 .andExpect(jsonPath("$[?(@.id == %d)]".formatted(ruleA)).isEmpty());
         mvc.perform(get("/api/auth/options"))
                 .andExpect(jsonPath("$.signupEnabled").value(true));

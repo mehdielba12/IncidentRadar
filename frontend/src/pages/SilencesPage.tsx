@@ -11,7 +11,7 @@ import { useNow } from "../lib/hooks";
 import { ruleName } from "../lib/incident";
 import { toast } from "../lib/toast";
 
-const RULES: RuleType[] = ["HIGH_ERROR_RATE", "HIGH_LATENCY", "SILENT_SERVICE", "ANOMALY", "SLO_BURN"];
+const RULES: RuleType[] = ["HIGH_ERROR_RATE", "HIGH_LATENCY", "SILENT_SERVICE", "ANOMALY", "SLO_BURN", "UPTIME"];
 const DURATIONS = [30, 60, 120, 240, 480, 1440];
 
 /** Maintenance windows: while one is active, the matching rules open no incident. */

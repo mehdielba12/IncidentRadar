@@ -71,6 +71,8 @@ services:
       DATABASE_USER: ${POSTGRES_USER:-incidentradar}
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
       PUBLIC_URL: http://localhost:3000
+      # Local demo: uptime checks may call the demo services on the Compose network.
+      ALLOW_PRIVATE_UPTIME_TARGETS: "true"
       # Optional notifications (see .env.example). With the "mail" profile, SMTP_HOST=mailpit.
       NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}
       NOTIFY_WEBHOOK_SECRET: ${NOTIFY_WEBHOOK_SECRET:-}
