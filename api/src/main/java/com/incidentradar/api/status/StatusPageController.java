@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +53,11 @@ public class StatusPageController {
             String severity,
             String status,
             Instant startedAt,
-            Instant resolvedAt) {}
+            Instant resolvedAt,
+            /** what the team published from the war room, newest first */
+            List<Update> updates) {}
+
+    public record Update(String status, String message, Instant at) {}
 
     public record StatusPage(
             String organizationName,
@@ -143,23 +149,53 @@ public class StatusPageController {
             return new ServiceStatus(rs.getString("name"), status, totals.get(id), series);
         });
 
-        var incidents = jdbc.query(
-                """
-                SELECT s.name, r.type, i.severity, i.status, i.first_detected_at, i.resolved_at
+        var ids = new ArrayList<Long>();
+        var incidents = jdbc.query("""
+                SELECT s.name, r.type, i.severity, i.status, i.first_detected_at, i.resolved_at, i.id
                 FROM incidents i JOIN services s ON s.id = i.service_id JOIN alert_rules r ON r.id = i.rule_id
                 WHERE s.organization_id = :org AND s.active
                   AND (i.status <> 'RESOLVED' OR i.resolved_at > CAST(:now AS timestamptz) - interval '14 days')
                 ORDER BY (i.status = 'RESOLVED'), i.first_detected_at DESC
                 LIMIT 30
-                """,
-                params,
-                (rs, n) -> new PublicIncident(
-                        rs.getString(1),
-                        rs.getString(2),
-                        rs.getString(3),
-                        rs.getString(4),
-                        rs.getTimestamp(5).toInstant(),
-                        rs.getTimestamp(6) == null ? null : rs.getTimestamp(6).toInstant()));
+                """, params, (rs, n) -> {
+            ids.add(rs.getLong(7));
+            return new PublicIncident(
+                    rs.getString(1),
+                    rs.getString(2),
+                    rs.getString(3),
+                    rs.getString(4),
+                    rs.getTimestamp(5).toInstant(),
+                    rs.getTimestamp(6) == null ? null : rs.getTimestamp(6).toInstant(),
+                    List.of());
+        });
+        // The public updates of the listed incidents.
+        var updates = new HashMap<Long, List<Update>>();
+        if (!ids.isEmpty()) {
+            jdbc.query(
+                    "SELECT incident_id, status, message, created_at FROM status_updates WHERE incident_id IN (:ids)"
+                            + " ORDER BY created_at DESC, id DESC",
+                    new MapSqlParameterSource("ids", ids),
+                    rs -> {
+                        updates.computeIfAbsent(rs.getLong("incident_id"), k -> new ArrayList<>())
+                                .add(new Update(
+                                        rs.getString("status"),
+                                        rs.getString("message"),
+                                        rs.getTimestamp("created_at").toInstant()));
+                    });
+        }
+        for (int k = 0; k < incidents.size(); k++) {
+            var i = incidents.get(k);
+            incidents.set(
+                    k,
+                    new PublicIncident(
+                            i.serviceName(),
+                            i.ruleType(),
+                            i.severity(),
+                            i.status(),
+                            i.startedAt(),
+                            i.resolvedAt(),
+                            updates.getOrDefault(ids.get(k), List.of())));
+        }
 
         String overall = Stream.of("OUTAGE", "DEGRADED", "MAINTENANCE")
                 .filter(level -> services.stream().anyMatch(s -> s.status().equals(level)))

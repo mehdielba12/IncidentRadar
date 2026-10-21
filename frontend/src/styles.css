@@ -883,3 +883,32 @@ input[aria-invalid="true"] { border-color: var(--bad); }
   .reports-layout { grid-template-columns: 1fr; }
   .report-weeks { grid-auto-flow: column; overflow-x: auto; }
 }
+
+/* War room */
+.war-room { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
+.war-chat { display: flex; flex-direction: column; min-height: 460px; }
+.war-messages { list-style: none; margin: 0; padding: 4px 2px; flex: 1; overflow-y: auto; max-height: 520px; display: flex; flex-direction: column; gap: 2px; }
+.war-empty { padding: 20px 6px; }
+.war-msg { max-width: 85%; align-self: flex-start; margin-top: 8px; }
+.war-msg.grouped { margin-top: 2px; }
+.war-msg.mine { align-self: flex-end; text-align: right; }
+.war-msg-head { display: flex; gap: 8px; align-items: baseline; font-size: 13px; margin-bottom: 2px; }
+.war-msg.mine .war-msg-head { justify-content: flex-end; }
+.war-msg-text { display: inline-block; text-align: left; padding: 7px 11px; border-radius: 12px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.war-msg.mine .war-msg-text { background: var(--primary); color: var(--primary-ink); }
+.war-input { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.war-input textarea { flex: 1; resize: none; }
+.war-avatars { display: flex; }
+.avatar.small { width: 26px; height: 26px; font-size: 11px; margin-left: -6px; border: 2px solid var(--surface); }
+.war-role select { flex: 1; }
+.war-updates { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.war-update-text { margin-top: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.badge.update-INVESTIGATING { color: var(--bad); background: var(--bad-bg); }
+.badge.update-IDENTIFIED { color: var(--warn); background: var(--warn-bg); }
+.badge.update-MONITORING { color: var(--link); background: var(--primary-soft); }
+.badge.update-RESOLVED { color: var(--ok); background: var(--ok-bg); }
+.status-updates { list-style: none; margin: 6px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--border); display: grid; gap: 6px; }
+.status-updates li { font-size: 14px; }
+@media (max-width: 900px) { .war-room { grid-template-columns: 1fr; } }
+.status-updates li { display: block; padding: 0; border: none; }
+.status-updates li > div { margin-top: 2px; }

@@ -9,6 +9,7 @@ import MetricChart, { type Point } from "../components/MetricChart";
 import IncidentReplay from "../components/IncidentReplay";
 import RelatedIncidents from "../components/RelatedIncidents";
 import Runbook from "../components/Runbook";
+import WarRoom from "../components/WarRoom";
 import { PageSkeleton } from "../components/Feedback";
 import { t } from "../i18n";
 import { pollInterval } from "../lib/live";
@@ -20,7 +21,7 @@ import { buildTimeline, type TimelineItemKind } from "../lib/timeline";
 import { toast } from "../lib/toast";
 
 const KINDS: TimelineItemKind[] = ["event", "deployment", "log"];
-const TABS = ["overview", "timeline", "replay", "analysis"] as const;
+const TABS = ["overview", "warroom", "timeline", "replay", "analysis"] as const;
 type Tab = (typeof TABS)[number];
 const LOGS_SHOWN = 40;
 
@@ -112,6 +113,7 @@ export default function IncidentPage() {
             <TimelineList timeline={timeline.data} showAllLogs={showAllLogs} onShowAllLogs={() => setShowAllLogs(true)} />
           )}
           {tab === "replay" && <IncidentReplay incidentId={incident.id} />}
+          {tab === "warroom" && <WarRoom incidentId={incident.id} canAct={canAct} />}
           {tab === "analysis" && (
             <AnalysisPanel
               timeline={timeline.data}

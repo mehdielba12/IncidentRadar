@@ -141,9 +141,14 @@ function IncidentList({ incidents }: { incidents: Status["incidents"] }) {
       {incidents.map((i, index) => (
         <li key={`${i.serviceName}-${i.startedAt}-${index}`}>
           <div className="row">
-            <span className={`badge ${i.status === "RESOLVED" ? "ok" : i.severity === "CRITICAL" ? "silent" : "degraded"}`}>
-              {t(`status.incident.${i.status}` as const)}
-            </span>
+            {/* What the team last published wins over the status computed from the incident. */}
+            {i.updates[0] && i.status !== "RESOLVED" ? (
+              <span className={`badge update-${i.updates[0].status}`}>{t(`status.update.${i.updates[0].status}` as const)}</span>
+            ) : (
+              <span className={`badge ${i.status === "RESOLVED" ? "ok" : i.severity === "CRITICAL" ? "silent" : "degraded"}`}>
+                {t(`status.incident.${i.status}` as const)}
+              </span>
+            )}
             <strong>
               {i.serviceName} — {ruleName(i.ruleType)}
             </strong>
@@ -153,6 +158,17 @@ function IncidentList({ incidents }: { incidents: Status["incidents"] }) {
             {i.resolvedAt &&
               ` → ${formatDateTime(i.resolvedAt)} (${formatDuration((Date.parse(i.resolvedAt) - Date.parse(i.startedAt)) / 1000)})`}
           </div>
+          {i.updates.length > 0 && (
+            <ol className="status-updates">
+              {i.updates.map((u) => (
+                <li key={u.at}>
+                  <span className={`badge update-${u.status}`}>{t(`status.update.${u.status}` as const)}</span>{" "}
+                  <span className="meta">{formatDateTime(u.at)}</span>
+                  <div>{u.message}</div>
+                </li>
+              ))}
+            </ol>
+          )}
         </li>
       ))}
     </ol>

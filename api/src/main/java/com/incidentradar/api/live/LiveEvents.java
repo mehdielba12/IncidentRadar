@@ -158,6 +158,10 @@ public class LiveEvents implements SmartLifecycle {
         try {
             JsonNode change = json.readTree(payload);
             long organizationId = change.path("organizationId").asLong();
+            if ("war-room".equals(change.path("kind").asString(""))) {
+                publish(organizationId, "war-room", change); // a chat message: {id (incident), messageId}
+                return;
+            }
             publish(organizationId, change.path("opened").asBoolean() ? "incident-opened" : "incident-changed", change);
         } catch (RuntimeException e) {
             log.warn("Ignoring malformed live event: {}", e.getMessage());

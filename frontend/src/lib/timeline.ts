@@ -1,5 +1,5 @@
 import type { Timeline } from "../api/types";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
 import { statusLabel } from "./incident";
 
 export type TimelineItemKind = "event" | "deployment" | "log";
@@ -40,6 +40,17 @@ export function eventTitle(type: string, payload: Record<string, unknown>): { ti
       return { title: t("event.PAGED", { names: names(payload.names) }) };
     case "ESCALATED":
       return { title: t("event.ESCALATED", { level: Number(payload.level ?? 0), names: names(payload.names) }) };
+    case "ROLE_ASSIGNED":
+      return {
+        title: payload.name
+          ? t("event.ROLE_ASSIGNED", { role: t(payload.role === "COMMS" ? "warroom.role.comms" : "warroom.role.commander"), name: String(payload.name) })
+          : t("event.ROLE_CLEARED", { role: t(payload.role === "COMMS" ? "warroom.role.comms" : "warroom.role.commander") }),
+      };
+    case "PUBLIC_UPDATE":
+      return {
+        title: t("event.PUBLIC_UPDATE", { status: t(`status.update.${String(payload.status)}` as MessageKey) }),
+        detail: String(payload.message ?? ""),
+      };
     case "RUNBOOK_STEP":
       return {
         title: t(payload.done ? "event.RUNBOOK_DONE" : "event.RUNBOOK_UNDONE", { n: Number(payload.step ?? 0) + 1 }),

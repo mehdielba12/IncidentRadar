@@ -496,6 +496,8 @@ export interface StatusPage {
     status: IncidentStatus;
     startedAt: string;
     resolvedAt: string | null;
+    /** published from the war room, newest first */
+    updates: { status: PublicUpdateStatus; message: string; at: string }[];
   }[];
 }
 
@@ -656,4 +658,16 @@ export interface ReportList {
   /** the last complete week */
   lastWeek: string;
   reports: StoredReport[];
+}
+
+export type PublicUpdateStatus = "INVESTIGATING" | "IDENTIFIED" | "MONITORING" | "RESOLVED";
+
+/** GET /api/incidents/{id}/war-room */
+export interface WarRoom {
+  commander: { id: number; name: string } | null;
+  comms: { id: number; name: string } | null;
+  participants: { id: number; name: string }[];
+  messages: { id: number; authorId: number; authorName: string; text: string; createdAt: string }[];
+  /** newest first */
+  updates: { id: number; status: PublicUpdateStatus; message: string; authorName: string; createdAt: string }[];
 }
