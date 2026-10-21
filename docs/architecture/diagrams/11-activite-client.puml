@@ -1,0 +1,35 @@
+@startuml activite-client
+!include _style.iuml
+
+start
+:L'application enregistre un événement;
+if (Tampon plein ?) then (oui)
+  :Rejeter l'événement;
+  :Incrémenter le compteur de pertes;
+  stop
+else (non)
+  :Ajouter au tampon
+  (identifiant UUID, date UTC);
+endif
+
+:Attendre 2 s ou 100 événements;
+:Constituer un lot (≤ 500 événements);
+repeat
+  :POST /api/ingest/batch;
+  if (Réponse ?) then (202)
+    :Retirer le lot du tampon;
+    stop
+  elseif (400 / 401) then
+    :Journaliser l'erreur
+    (pas de nouvel essai);
+    stop
+  else (réseau, 429, 5xx)
+    :Attendre délai croissant + aléa
+    (1 s, 2 s, 4 s ... max 30 s);
+  endif
+repeat while (Essais < 5 ?) is (oui)
+->non;
+:Abandonner le lot;
+:Incrémenter le compteur de pertes;
+stop
+@enduml

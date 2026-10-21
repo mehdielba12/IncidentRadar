@@ -1,0 +1,102 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{- include "ir.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "ir.selector" (dict "root" . "component" "api") | nindent 4 }}
+  ports: [{ name: http, port: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{- include "ir.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  {{- if not .Values.api.autoscaling.enabled }}
+  replicas: {{ .Values.api.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "ir.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "ir.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+      annotations:
+        # Restart the pods when a secret value changes.
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: api
+          image: {{ include "ir.image" (dict "root" . "component" "api") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- include "ir.containerSecurity" . | nindent 10 }}
+          env:
+            {{- include "ir.databaseEnv" . | nindent 12 }}
+            - { name: MANAGEMENT_PORT, value: "9090" }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" . }}, key: jwt-secret } }
+            - { name: BOOTSTRAP_ADMIN_EMAIL, value: {{ .Values.secrets.adminEmail | quote }} }
+            - name: BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" . }}, key: admin-password } }
+            - name: BOOTSTRAP_INGESTION_KEYS
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" . }}, key: ingestion-keys } }
+            - name: ANTHROPIC_API_KEY
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" . }}, key: anthropic-api-key } }
+            - { name: COOKIE_SECURE, value: {{ .Values.frontend.ingress.tls | quote }} }
+            # SSO callbacks and sign-up (see values.yaml: sso, signup)
+            - { name: PUBLIC_URL, value: {{ .Values.frontend.publicUrl | quote }} }
+            - { name: SIGNUP_ENABLED, value: {{ .Values.signup.enabled | quote }} }
+            {{- with .Values.sso.google }}
+            {{- if .clientId }}
+            - { name: OIDC_GOOGLE_CLIENT_ID, value: {{ .clientId | quote }} }
+            - name: OIDC_GOOGLE_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" $ }}, key: oidc-google-client-secret } }
+            {{- end }}
+            {{- end }}
+            {{- with .Values.sso.oidc }}
+            {{- if .clientId }}
+            - { name: OIDC_NAME, value: {{ .name | quote }} }
+            - { name: OIDC_ISSUER_URI, value: {{ .issuerUri | quote }} }
+            - { name: OIDC_CLIENT_ID, value: {{ .clientId | quote }} }
+            - { name: OIDC_TRUST_EMAIL, value: {{ .trustEmail | quote }} }
+            - name: OIDC_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" $ }}, key: oidc-client-secret } }
+            {{- end }}
+            {{- end }}
+            {{- if and .Values.demo.enabled .Values.demo.publicMode }}
+            - { name: DEMO_MODE, value: "true" }
+            - { name: DEMO_CHAOS_URL, value: "http://{{ .Release.Name }}-catalogue:8081/admin/chaos" }
+            {{- end }}
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: management, containerPort: 9090 }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 5
+            failureThreshold: 36   # up to 3 min (migrations on first start)
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: management }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 20
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+{{- if .Values.api.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ .Release.Name }}-api
+  labels: {{- include "ir.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ .Release.Name }}-api }
+  minReplicas: {{ .Values.api.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.api.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: {{ .Values.api.autoscaling.targetCPU }} } }
+{{- end }}

@@ -1,0 +1,42 @@
+@startuml seq-authentification
+!include _style.iuml
+autonumber
+
+actor "Utilisateur" as u
+participant "Frontend" as web
+participant "AuthController" as ctrl
+participant "AuthService" as svc
+participant "Filtre JWT\n(Spring Security)" as filter
+database "PostgreSQL" as db
+
+== Connexion ==
+u -> web : email + mot de passe
+web -> ctrl : POST /api/auth/login
+ctrl -> svc : login(request)
+svc -> db : SELECT user WHERE email = ?
+db --> svc : user (ou aucun)
+svc -> svc : vérifier BCrypt\n(hash factice si email inconnu)
+alt identifiants valides et compte actif
+  svc -> svc : signer JWT {sub, ver = tokenVersion, exp}
+  svc --> ctrl : TokenResponse
+  ctrl --> web : 200 { accessToken, expiresIn }
+else sinon
+  ctrl --> web : 401 « Invalid credentials »\n(même message dans tous les cas)
+end
+
+== Requête authentifiée ==
+web -> filter : GET /api/... \nAuthorization: Bearer <JWT>
+filter -> filter : vérifier signature et expiration
+filter -> db : SELECT user WHERE id = sub
+alt actif et ver == tokenVersion
+  filter -> filter : principal + ROLE_<role lu en base>
+  filter --> web : traitement de la requête (200 / 403 selon le rôle)
+else révoqué ou désactivé
+  filter --> web : 401
+end
+
+== Déconnexion ==
+web -> ctrl : POST /api/auth/logout
+ctrl -> db : tokenVersion = tokenVersion + 1
+ctrl --> web : 204 (tous les tokens émis deviennent invalides)
+@enduml

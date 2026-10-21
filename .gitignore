@@ -1,0 +1,19 @@
+.env
+target/
+.idea/
+*.iml
+.vscode/
+node_modules/
+dist/
+
+frontend/e2e/.auth/
+frontend/playwright-report/
+frontend/test-results/
+
+deploy/kind/.secrets.env
+loadtest/perf/.secrets.env
+
+# local artifacts
+hs_err_pid*.log
+replay_pid*.log
+*.tsbuildinfo

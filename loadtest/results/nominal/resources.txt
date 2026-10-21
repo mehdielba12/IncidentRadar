@@ -1,0 +1,10 @@
+incidentradar-api-1              CPU avg    7.4 %  max   37.8 %   RAM max     456 MiB
+incidentradar-catalogue-1        CPU avg    0.8 %  max    1.7 %   RAM max     227 MiB
+incidentradar-commandes-1        CPU avg    1.7 %  max    5.1 %   RAM max     248 MiB
+incidentradar-db-1               CPU avg    2.0 %  max    5.2 %   RAM max     131 MiB
+incidentradar-frontend-1         CPU avg    0.0 %  max    0.0 %   RAM max      10 MiB
+incidentradar-grafana-1          CPU avg    0.3 %  max    1.5 %   RAM max     102 MiB
+incidentradar-prometheus-1       CPU avg    0.1 %  max    0.7 %   RAM max      21 MiB
+incidentradar-worker-1           CPU avg    0.4 %  max    2.1 %   RAM max     356 MiB
+keen_vaughan                     CPU avg    3.1 %  max    8.8 %   RAM max     163 MiB
+serene_swartz                    CPU avg    1.8 %  max    3.7 %   RAM max      25 MiB

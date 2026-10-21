@@ -1,0 +1,7 @@
+incidentradar:
+  security:
+    jwt:
+      secret: test-secret-test-secret-test-secret-0000
+  # Never call the real provider from tests, even if ANTHROPIC_API_KEY is set on the machine.
+  ai:
+    api-key: ""

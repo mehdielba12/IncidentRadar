@@ -1,0 +1,84 @@
+# Images. With kind: build them with docker compose, then `kind load docker-image ...` (see README).
+image:
+  registry: ""            # e.g. ghcr.io/<user>/ ; empty for locally loaded images
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Secrets. Set them with --set or a values file kept out of git; or point to a Secret you manage.
+secrets:
+  existingSecret: ""      # if set, must contain the keys listed in templates/secret.yaml
+  jwtSecret: ""           # at least 32 characters
+  adminEmail: admin@incidentradar.local
+  adminPassword: ""       # at least 12 characters
+  anthropicApiKey: ""     # optional: enables the AI assistant
+  notifyWebhookUrl: ""    # optional
+  oidcGoogleClientSecret: ""  # optional: with sso.google.clientId
+  oidcClientSecret: ""        # optional: with sso.oidc.clientId
+
+# Built-in PostgreSQL, for evaluation and demos. In production use a managed database (externalDatabase).
+postgresql:
+  enabled: true
+  image: postgres:17-alpine
+  password: ""            # required when enabled
+  storage: 2Gi
+externalDatabase:
+  url: ""                 # jdbc:postgresql://host:5432/incidentradar?sslmode=require
+  user: incidentradar
+  password: ""
+
+api:
+  replicas: 2             # rate limits live in PostgreSQL, so the API scales horizontally
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 768Mi }
+  autoscaling:
+    enabled: false        # needs metrics-server
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPU: 70
+
+worker:
+  # The worker coordinates with an advisory lock and SKIP LOCKED, but one replica is enough.
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { memory: 512Mi }
+
+frontend:
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  publicUrl: http://localhost:3000   # used in notification links and SSO callbacks
+  ingress:
+    enabled: false
+    className: ""
+    host: incidentradar.example.com
+    tls: false
+
+# Anyone may create an organization from the login page; false for a single-team instance.
+signup:
+  enabled: true
+
+# Single sign-on (OpenID Connect). Callback to register: <frontend.publicUrl>/api/auth/oidc/callback/<google|oidc>.
+# Client secrets go in the chart's secret (keys oidc-google-client-secret, oidc-client-secret).
+sso:
+  google:
+    clientId: ""
+  oidc:
+    name: SSO
+    issuerUri: ""     # e.g. https://keycloak.example.com/realms/acme
+    clientId: ""
+    trustEmail: false # true only for an identity provider your organization runs
+
+# Demo shop (catalogue + commandes generating traffic), monitored by IncidentRadar.
+demo:
+  enabled: true
+  catalogueKey: ""        # ir_<8 chars>_<secret>, as in .env.example
+  commandesKey: ""
+  # Public showcase: visitors get a read-only session and may break the demo catalogue for 2 minutes.
+  # Only for an instance that monitors nothing but the demo services.
+  publicMode: false
+
+networkPolicy:
+  enabled: true           # only the API and the worker may reach PostgreSQL (needs a CNI enforcing policies)

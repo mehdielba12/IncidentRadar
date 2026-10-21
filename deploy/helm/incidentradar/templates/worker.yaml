@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-worker
+  labels: {{- include "ir.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels: {{- include "ir.selector" (dict "root" . "component" "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "ir.labels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: worker
+          image: {{ include "ir.image" (dict "root" . "component" "worker") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- include "ir.containerSecurity" . | nindent 10 }}
+          env:
+            {{- include "ir.databaseEnv" . | nindent 12 }}
+            - { name: PUBLIC_URL, value: {{ .Values.frontend.publicUrl | quote }} }
+            - name: NOTIFY_WEBHOOK_URL
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" . }}, key: notify-webhook-url } }
+          ports: [{ name: management, containerPort: 9091 }]
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 5
+            failureThreshold: 60   # waits for the API to apply the migrations
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: management }
+            periodSeconds: 20
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]

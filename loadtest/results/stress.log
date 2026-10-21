@@ -1,0 +1,56 @@
+time="2026-10-10T13:15:11Z" level=info msg="Load test started at 2026-10-10T13:13:11.541Z; query received_at - ts in PostgreSQL for the collection delay." source=console
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{name:ingest}
+    ✓ 'p(95)<500' p(95)=4.95ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.01%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 12001   99.876092/s
+    checks_succeeded...: 100.00% 12001 out of 12001
+    checks_failed......: 0.00%   0 out of 12001
+
+    ✓ admin login
+    ✓ 202 accepted
+    ✓ all events stored
+
+    HTTP
+    http_req_duration..............: avg=3.95ms med=3.8ms p(95)=4.98ms p(99)=6.6ms  max=66.51ms
+      { expected_response:true }...: avg=3.95ms med=3.8ms p(95)=4.98ms p(99)=6.6ms  max=66.51ms
+      { name:ingest }..............: avg=3.93ms med=3.8ms p(95)=4.95ms p(99)=6.44ms max=23.06ms
+    http_req_failed................: 0.01%  1 out of 6013
+    http_reqs......................: 6013   50.042075/s
+
+    EXECUTION
+    iteration_duration.............: avg=4.55ms med=4.4ms p(95)=5.78ms p(99)=7.25ms max=23.57ms
+    iterations.....................: 6000   49.933885/s
+    vus............................: 0      min=0         max=0 
+    vus_max........................: 20     min=20        max=20
+
+    NETWORK
+    data_received..................: 1.9 MB 16 kB/s
+    data_sent......................: 12 MB  97 kB/s
+
+
+
+events stored | 58805
+delay p50 (ms) | 2
+delay p95 (ms) | 3
+delay p99 (ms) | 4
+delay max (ms) | 7
+incidentradar-api-1              CPU avg   13.2 %  max   37.7 %   RAM max     472 MiB
+incidentradar-catalogue-1        CPU avg    0.6 %  max    1.1 %   RAM max     234 MiB
+incidentradar-commandes-1        CPU avg    1.4 %  max    2.0 %   RAM max     248 MiB
+incidentradar-db-1               CPU avg    9.1 %  max   20.4 %   RAM max     145 MiB
+incidentradar-frontend-1         CPU avg    0.0 %  max    0.0 %   RAM max      10 MiB
+incidentradar-grafana-1          CPU avg    0.3 %  max    1.0 %   RAM max      93 MiB
+incidentradar-prometheus-1       CPU avg    0.0 %  max    0.0 %   RAM max      21 MiB
+incidentradar-worker-1           CPU avg    0.4 %  max    2.0 %   RAM max     356 MiB
+vigilant_heyrovsky               CPU avg    7.4 %  max    9.7 %   RAM max      26 MiB
+Results in loadtest/results/stress (window 2026-10-10T13:13:10Z → 2026-10-10T13:15:12Z)

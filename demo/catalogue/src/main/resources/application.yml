@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: catalogue
+server:
+  port: ${PORT:8081}
+
+incidentradar:
+  url: ${INCIDENTRADAR_URL:}
+  ingestion-key: ${INCIDENTRADAR_KEY:}
+  version: ${APP_VERSION:1.0.0}

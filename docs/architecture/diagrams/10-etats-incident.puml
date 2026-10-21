@@ -1,0 +1,24 @@
+@startuml etats-incident
+!include _style.iuml
+hide empty description
+
+[*] --> Ouvert : condition de règle satisfaite\n[aucun incident ouvert pour (service, règle)]
+
+Ouvert : nouvelle détection / mettre à jour\nlastDetectedAt et valeurs
+EnCours : nouvelle détection / mettre à jour\nlastDetectedAt et valeurs
+
+state "En cours" as EnCours
+
+Ouvert --> EnCours : prise en charge\n[Développeur ou Admin]
+Ouvert --> Resolu : résolution manuelle
+EnCours --> Resolu : résolution manuelle
+
+state "Résolu" as Resolu
+Resolu --> [*]
+
+note right of Resolu
+  Un incident résolu n'est jamais rouvert.
+  Si le problème revient, un **nouvel**
+  incident est créé (état Ouvert).
+end note
+@enduml

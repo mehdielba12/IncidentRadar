@@ -1,0 +1,54 @@
+@startuml composants
+!include _style.iuml
+
+package "Applications de démonstration" {
+  component "Service Catalogue\n(Spring Boot)" as cat
+  component "Service Commandes\n(Spring Boot)" as cmd
+  component "Client de collecte\n(librairie Java)\ntampon + retry" as client
+}
+cat ..> client : utilise
+cmd ..> client : utilise
+
+component "Frontend\nReact + TypeScript" as web
+
+package "API — Spring Boot" as api {
+  component "Sécurité\n(JWT, rôles)" as sec
+  component "Collecte\n/api/ingest" as ingest
+  component "Comptes &\nservices" as admin
+  component "Métriques &\nlogs (lecture)" as query
+  component "Incidents &\ntimeline" as incidents
+  component "Assistant IA\n(SDK Anthropic, Claude)" as ai
+}
+
+package "Worker — Spring Boot" as worker {
+  component "Évaluation\ndes règles" as eval
+  component "Contrôle des\nheartbeats" as hb
+  component "Purge\n(rétention 7 j)" as purge
+}
+
+package "common (librairie)" {
+  component "Entités JPA\nRepositories\nMigrations Flyway" as common
+}
+
+database "PostgreSQL 17" as db
+component "Fournisseur LLM" as llm
+
+client --> ingest : HTTPS\nX-Ingestion-Key
+web --> sec : HTTPS\nBearer JWT
+sec --> admin
+sec --> query
+sec --> incidents
+incidents --> ai
+ai --> llm
+
+ingest --> db
+admin --> db
+query --> db
+incidents --> db
+eval --> db
+hb --> db
+purge --> db
+
+api ..> common
+worker ..> common
+@enduml

@@ -1,0 +1,160 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-incidentradar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: incidentradar
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # 5433 on the host avoids clashing with a locally installed PostgreSQL.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d incidentradar"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      args:
+        MODULE: api
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/incidentradar
+      DATABASE_USER: ${POSTGRES_USER:-incidentradar}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Actuator (health, Prometheus metrics) on a port that is not published.
+      MANAGEMENT_PORT: "9090"
+      # Optional: enables the incident analysis assistant (Claude).
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Demo: registers the two demo services with the keys below.
+      BOOTSTRAP_INGESTION_KEYS: catalogue=${CATALOGUE_INGESTION_KEY:-},commandes=${COMMANDES_INGESTION_KEY:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-true}
+      # SSO: callbacks and the redirect after sign-in are built from the public URL.
+      PUBLIC_URL: http://localhost:3000
+      OIDC_GOOGLE_CLIENT_ID: ${OIDC_GOOGLE_CLIENT_ID:-}
+      OIDC_GOOGLE_CLIENT_SECRET: ${OIDC_GOOGLE_CLIENT_SECRET:-}
+      OIDC_NAME: ${OIDC_NAME:-SSO}
+      OIDC_ISSUER_URI: ${OIDC_ISSUER_URI:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_TRUST_EMAIL: ${OIDC_TRUST_EMAIL:-false}
+      # Invitation emails (optional; without SMTP the administrator copies the link).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      NOTIFY_EMAIL_FROM: ${NOTIFY_EMAIL_FROM:-incidentradar@localhost}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9090 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      args:
+        MODULE: worker
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/incidentradar
+      DATABASE_USER: ${POSTGRES_USER:-incidentradar}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      PUBLIC_URL: http://localhost:3000
+      # Optional notifications (see .env.example). With the "mail" profile, SMTP_HOST=mailpit.
+      NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}
+      NOTIFY_WEBHOOK_SECRET: ${NOTIFY_WEBHOOK_SECRET:-}
+      NOTIFY_EMAIL_TO: ${NOTIFY_EMAIL_TO:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+    # Port 9091 (health, metrics) stays inside the Docker network.
+    depends_on:
+      # The API applies the database migrations; the worker starts once they are done.
+      api:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:8080"
+
+  # --- Demo shop monitored by IncidentRadar -------------------------------
+  catalogue:
+    build:
+      context: .
+      args:
+        MODULE: demo/catalogue
+    environment:
+      INCIDENTRADAR_URL: http://api:8080
+      INCIDENTRADAR_KEY: ${CATALOGUE_INGESTION_KEY:?set CATALOGUE_INGESTION_KEY in .env}
+      APP_VERSION: ${CATALOGUE_VERSION:-1.0.0}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  commandes:
+    build:
+      context: .
+      args:
+        MODULE: demo/commandes
+    environment:
+      INCIDENTRADAR_URL: http://api:8080
+      INCIDENTRADAR_KEY: ${COMMANDES_INGESTION_KEY:?set COMMANDES_INGESTION_KEY in .env}
+      APP_VERSION: "1.0.0"
+      CATALOGUE_URL: http://catalogue:8081
+      DEMO_TRAFFIC: "true"
+    depends_on:
+      - catalogue
+    ports:
+      - "127.0.0.1:8082:8082"
+
+  # --- Observability of the platform itself: docker compose --profile observability up -d ---
+  prometheus:
+    image: prom/prometheus:v3.7.3
+    profiles: [observability]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9095:9090"
+
+  grafana:
+    image: grafana/grafana:12.2.1
+    profiles: [observability]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me}
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    ports:
+      - "127.0.0.1:3001:3000"
+
+  # Local mail catcher to see notification emails: docker compose --profile mail up -d
+  # (with SMTP_HOST=mailpit and NOTIFY_EMAIL_TO set in .env), then open http://localhost:8025
+  # (MAILPIT_PORT changes the host port if 8025 is taken).
+  mailpit:
+    image: axllent/mailpit:v1.27
+    profiles: [mail]
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  pgdata:

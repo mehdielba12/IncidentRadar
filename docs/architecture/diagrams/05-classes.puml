@@ -1,0 +1,131 @@
+@startuml classes
+!include _style.iuml
+hide empty methods
+skinparam linetype ortho
+
+enum Role {
+  ADMIN
+  DEVELOPER
+  VIEWER
+}
+enum Environment {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+enum IncidentStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+enum RuleType {
+  HIGH_ERROR_RATE
+  HIGH_LATENCY
+  SILENT_SERVICE
+}
+
+class User {
+  id : Long
+  email : String <<unique>>
+  fullName : String
+  passwordHash : String
+  role : Role
+  active : boolean
+  tokenVersion : int
+  createdAt : Instant
+}
+
+class Service {
+  id : Long
+  name : String <<unique>>
+  description : String
+  environment : Environment
+  active : boolean
+}
+
+class IngestionKey {
+  id : Long
+  prefix : String
+  keyHash : String
+  createdAt : Instant
+  revokedAt : Instant [0..1]
+}
+
+class LogEvent {
+  id : Long
+  eventId : UUID
+  timestamp : Instant
+  level : String
+  message : String
+  requestId : String
+}
+class RequestMetric {
+  id : Long
+  eventId : UUID
+  timestamp : Instant
+  route : String
+  httpStatus : int
+  durationMs : int
+}
+class Heartbeat {
+  id : Long
+  eventId : UUID
+  timestamp : Instant
+}
+class Deployment {
+  id : Long
+  eventId : UUID
+  timestamp : Instant
+  version : String
+  description : String
+}
+
+class AlertRule {
+  id : Long
+  type : RuleType
+  threshold : double
+  window : Duration
+  minRequests : int
+  severity : String
+  enabled : boolean
+}
+
+class Incident {
+  id : Long
+  title : String
+  status : IncidentStatus
+  severity : String
+  firstDetectedAt : Instant
+  lastDetectedAt : Instant
+  triggerValues : JSON
+  resolvedAt : Instant [0..1]
+}
+
+class IncidentEvent {
+  id : Long
+  type : String
+  payload : JSON
+  createdAt : Instant
+}
+note right of IncidentEvent
+  type : DETECTED, ASSIGNED,
+  STATUS_CHANGED, COMMENTED,
+  AI_ANALYSIS
+end note
+
+Service "1" *-- "0..*" IngestionKey
+Service "1" *-- "0..*" LogEvent
+Service "1" *-- "0..*" RequestMetric
+Service "1" *-- "0..*" Heartbeat
+Service "1" *-- "0..*" Deployment
+Service "1" -- "0..*" Incident
+AlertRule "1" -- "0..*" Incident
+Incident "1" *-- "1..*" IncidentEvent
+User "0..1" -- "0..*" Incident : responsable >
+User "0..1" -- "0..*" IncidentEvent : auteur >
+
+User ..> Role
+Service ..> Environment
+Incident ..> IncidentStatus
+AlertRule ..> RuleType
+@enduml

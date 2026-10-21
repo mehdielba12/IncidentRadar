@@ -1,0 +1,7 @@
+== Sending 100 events to a dedicated service
+  first send:  {"accepted":100,"duplicates":0,"rejected":[]}
+  rows stored: 100
+== Restarting db, api and worker
+  rows after restart: 100
+  same batch sent again: {"accepted":0,"duplicates":100,"rejected":[]}
+PASS: 100 events before, 100 after the restart, still 100 after resending the batch

@@ -1,0 +1,57 @@
+@startuml cas-utilisation
+!include _style.iuml
+left to right direction
+
+actor "Lecteur" as viewer
+actor "Développeur" as dev
+actor "Administrateur" as admin
+actor "Application\nsurveillée" as app
+actor "Worker\n(horloge)" as clock
+
+dev -|> viewer
+admin -|> dev
+
+rectangle "IncidentRadar" {
+  usecase "S'authentifier" as UC_login
+  usecase "Consulter le dashboard\n(volume, 5xx, p95, heartbeat)" as UC_dash
+  usecase "Rechercher dans les logs" as UC_logs
+  usecase "Consulter un incident\net sa timeline" as UC_view
+
+  usecase "Prendre en charge /\nattribuer un incident" as UC_assign
+  usecase "Commenter un incident" as UC_comment
+  usecase "Résoudre un incident" as UC_resolve
+  usecase "Demander une analyse IA" as UC_ai
+
+  usecase "Gérer les comptes" as UC_users
+  usecase "Gérer les services" as UC_services
+  usecase "Créer / révoquer\nune clé de collecte" as UC_keys
+  usecase "Configurer les règles\nd'alerte" as UC_rules
+
+  usecase "Envoyer des événements\n(logs, mesures, heartbeats,\ndéploiements)" as UC_ingest
+
+  usecase "Évaluer les règles" as UC_eval
+  usecase "Ouvrir / enrichir\nun incident" as UC_open
+  usecase "Purger les données\n> 7 jours" as UC_purge
+}
+
+viewer --> UC_dash
+viewer --> UC_logs
+viewer --> UC_view
+dev --> UC_assign
+dev --> UC_comment
+dev --> UC_resolve
+dev --> UC_ai
+admin --> UC_users
+admin --> UC_services
+admin --> UC_keys
+admin --> UC_rules
+
+UC_dash ..> UC_login : <<include>>
+UC_assign ..> UC_login : <<include>>
+UC_users ..> UC_login : <<include>>
+
+app --> UC_ingest
+clock --> UC_eval
+clock --> UC_purge
+UC_eval <.. UC_open : <<extend>>\n[condition satisfaite]
+@enduml

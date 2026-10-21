@@ -1,0 +1,22 @@
+@startuml contexte
+!include _style.iuml
+left to right direction
+
+actor "Administrateur" as admin
+actor "Développeur" as dev
+actor "Lecteur" as viewer
+
+rectangle "Applications surveillées\n(Catalogue, Commandes)\n+ client de collecte Java" as apps <<système externe>>
+
+rectangle "**IncidentRadar**\n\nCollecte, détection,\ninvestigation des incidents" as ir #E0ECF8
+
+rectangle "Fournisseur LLM\n(extension IA)" as llm <<système externe>>
+rectangle "Prometheus / Grafana" as prom <<système externe>>
+
+apps --> ir : logs, mesures HTTP,\nheartbeats, déploiements\n(HTTPS + clé de collecte)
+admin --> ir : gère comptes, services,\nclés et règles
+dev --> ir : investigue, attribue,\ncommente, résout
+viewer --> ir : consulte dashboards\net incidents
+ir --> llm : données de l'incident\n(sans secrets)
+prom --> ir : lit /actuator/prometheus
+@enduml

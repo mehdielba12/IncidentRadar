@@ -1,0 +1,518 @@
+// Shapes of the IncidentRadar API responses (see the Java DTOs in api/).
+
+export type Role = "ADMIN" | "DEVELOPER" | "VIEWER";
+export type Environment = "DEVELOPMENT" | "STAGING" | "PRODUCTION";
+export type LogLevel = "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR";
+
+export interface Organization {
+  id: number;
+  name: string;
+  /** Email domain whose people join this organization at their first SSO sign-in. */
+  ssoDomain: string | null;
+  /** public status page at /status/{slug} */
+  statusPageEnabled: boolean;
+  statusPageSlug: string | null;
+  createdAt: string;
+}
+
+export interface User {
+  id: number;
+  email: string;
+  fullName: string;
+  role: Role;
+  active: boolean;
+  createdAt: string;
+}
+
+/** GET /api/auth/me: the signed-in user and their organization. */
+export interface Me extends User {
+  /** preferred interface language and theme, null to follow the browser */
+  locale: "fr" | "en" | null;
+  theme: "light" | "dark" | "system" | null;
+  organization: Organization;
+}
+
+export interface SsoProvider {
+  id: string;
+  name: string;
+}
+
+export interface AuthOptions {
+  signupEnabled: boolean;
+  ssoProviders: SsoProvider[];
+}
+
+export interface SignupForm {
+  organizationName: string;
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+export interface NotificationSettings {
+  webhookUrl: string | null;
+  webhookSecretSet: boolean;
+  emails: string[];
+  /** Slack app signing secret: enables the buttons of the messages posted to Slack */
+  slackSigningSecretSet: boolean;
+}
+
+
+export interface Service {
+  id: number;
+  name: string;
+  description: string;
+  environment: Environment;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface IngestionKey {
+  id: number;
+  prefix: string;
+  createdAt: string;
+  revokedAt: string | null;
+}
+
+export interface CreatedKey {
+  id: number;
+  prefix: string;
+  key: string;
+  createdAt: string;
+}
+
+export interface ServiceOverview {
+  serviceId: number;
+  name: string;
+  environment: Environment;
+  active: boolean;
+  requestCount: number;
+  errorCount: number;
+  /** null when there was no request in the period */
+  errorRate: number | null;
+  p95Ms: number | null;
+  lastHeartbeat: string | null;
+  openIncidents: number;
+}
+
+export interface Overview {
+  from: string;
+  to: string;
+  services: ServiceOverview[];
+}
+
+export interface Bucket {
+  time: string;
+  requests: number;
+  errors: number;
+  errorRate: number | null;
+  p95Ms: number | null;
+}
+
+export interface TimeSeries {
+  serviceId: number;
+  from: string;
+  to: string;
+  bucketSeconds: number;
+  buckets: Bucket[];
+}
+
+export interface Deployment {
+  id: number;
+  serviceId: number;
+  serviceName: string;
+  timestamp: string;
+  version: string;
+  description: string;
+}
+
+export interface LogEntry {
+  id: number;
+  serviceId: number;
+  serviceName: string;
+  eventId: string;
+  timestamp: string;
+  level: LogLevel;
+  message: string;
+  requestId: string | null;
+  receivedAt: string;
+}
+
+export interface LogPage {
+  items: LogEntry[];
+  page: number;
+  size: number;
+  total: number;
+}
+
+export type RuleType = "HIGH_ERROR_RATE" | "HIGH_LATENCY" | "SILENT_SERVICE" | "ANOMALY" | "SLO_BURN";
+export type Severity = "CRITICAL" | "WARNING";
+export type IncidentStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
+
+export interface AlertRule {
+  id: number;
+  type: RuleType;
+  name: string;
+  /** HIGH_ERROR_RATE: ratio 0..1; HIGH_LATENCY: ms; SILENT_SERVICE: seconds; ANOMALY: standard deviations; SLO_BURN: burn rate */
+  threshold: number;
+  windowSeconds: number;
+  minRequests: number;
+  severity: Severity;
+  enabled: boolean;
+  /** one step per line */
+  runbook: string;
+  updatedAt: string;
+}
+
+export interface Incident {
+  id: number;
+  title: string;
+  status: IncidentStatus;
+  severity: Severity;
+  serviceId: number;
+  serviceName: string;
+  ruleType: RuleType;
+  ruleName: string;
+  firstDetectedAt: string;
+  lastDetectedAt: string;
+  detectionCount: number;
+  /** false once the rule condition is no longer satisfied (the incident stays open until resolved) */
+  conditionActive: boolean;
+  triggerValues: Record<string, number | string>;
+  assigneeId: number | null;
+  assigneeName: string | null;
+  resolvedAt: string | null;
+}
+
+export interface IncidentEvent {
+  id: number;
+  type: string;
+  authorId: number | null;
+  authorName: string | null;
+  payload: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface IncidentDetail {
+  incident: Incident;
+  events: IncidentEvent[];
+}
+
+export interface Assignee {
+  id: number;
+  fullName: string;
+  role: Role;
+}
+
+export interface TimelineDeployment {
+  deployment: Deployment;
+  /** set when the deployment happened up to 30 min before the first detection: a time hint, not a cause */
+  minutesBeforeDetection: number | null;
+}
+
+export interface Timeline {
+  detail: IncidentDetail;
+  from: string;
+  to: string;
+  metrics: TimeSeries;
+  deployments: TimelineDeployment[];
+  logs: LogEntry[];
+  logsTruncated: boolean;
+}
+
+export interface AiStatus {
+  enabled: boolean;
+  model: string | null;
+}
+
+export interface AnalysisFact {
+  statement: string;
+  evidence: string[];
+}
+
+export interface AnalysisHypothesis {
+  rank: number;
+  statement: string;
+  confidence: "LOW" | "MEDIUM" | "HIGH";
+  evidence: string[];
+  checks: string[];
+}
+
+export interface AnalysisRecord {
+  analysis: {
+    summary: string;
+    facts: AnalysisFact[];
+    hypotheses: AnalysisHypothesis[];
+    missingInformation: string[];
+    evidenceSufficient: boolean;
+  };
+  model: string;
+  removedReferences: number;
+  generatedAt: string;
+}
+
+export interface RelatedIncident {
+  id: number;
+  title: string;
+  ruleType: RuleType;
+  status: IncidentStatus;
+  serviceName: string;
+  firstDetectedAt: string;
+  sameService: boolean;
+  sharedRequests: number;
+  /** the related incident is probably the cause of this one */
+  probableOrigin: boolean;
+  /** this incident is probably the cause of the related one */
+  probableConsequence: boolean;
+}
+
+export interface IncidentGroup {
+  incidentIds: number[];
+  originId: number | null;
+}
+
+/** A call between services, discovered from request ids measured by both. */
+export interface TopologyEdge {
+  callerId: number;
+  calleeId: number;
+  calls: number;
+  /** calls the callee answered with a 5xx */
+  failedCalls: number;
+}
+
+export interface ServiceMinute {
+  serviceId: number;
+  requests: number;
+  errors: number;
+  errorRate: number | null;
+  p95Ms: number | null;
+  heartbeats: number;
+}
+
+export interface Replay {
+  incidentId: number;
+  from: string;
+  to: string;
+  services: { id: number; name: string }[];
+  edges: TopologyEdge[];
+  frames: { time: string; services: ServiceMinute[] }[];
+  incidents: {
+    id: number;
+    serviceId: number;
+    title: string;
+    ruleType: RuleType;
+    severity: Severity;
+    firstDetectedAt: string;
+    resolvedAt: string | null;
+  }[];
+  deployments: { serviceId: number; version: string; time: string }[];
+}
+
+export type DemoScenario = "ERRORS" | "LATENCY" | "SUBTLE";
+
+export interface DemoRun {
+  scenario: DemoScenario;
+  startedAt: string;
+  endsAt: string;
+}
+
+/** Public demo (DEMO_MODE): the failure in progress and when the next one may start. */
+export interface DemoStatus {
+  enabled: boolean;
+  current: DemoRun | null;
+  nextAvailableAt: string | null;
+  runsLastDay: number;
+}
+
+export interface ServiceImpact {
+  serviceId: number;
+  serviceName: string;
+  incidentService: boolean;
+  requests: number;
+  failedRequests: number;
+  errorRate: number | null;
+  worstMinuteP95Ms: number | null;
+}
+
+/** What an incident cost, measured from one rule window before its first detection to its end. */
+export interface Impact {
+  start: string;
+  end: string;
+  durationSeconds: number;
+  ongoing: boolean;
+  services: ServiceImpact[];
+}
+
+/** Availability objective of a service and its error budget over the window (per-minute rollups). */
+export interface SloStatus {
+  serviceId: number;
+  serviceName: string;
+  /** null when the service has no objective */
+  objective: number | null;
+  windowDays: number;
+  requests: number;
+  errors: number;
+  availability: number | null;
+  /** 1 = untouched, 0 = objective exactly met, negative = objective missed */
+  budgetRemaining: number | null;
+  /** 1 = the budget lasts exactly the window */
+  burnRateLastHour: number | null;
+}
+
+export interface BudgetPoint {
+  time: string;
+  budgetRemaining: number | null;
+}
+
+/** GET /api/metrics/sparklines: one short series per active service. */
+export interface Sparkline {
+  serviceId: number;
+  requests: number[];
+  errorRates: (number | null)[];
+}
+
+export type InvitationStatus = "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
+
+export interface Invitation {
+  id: number;
+  email: string;
+  role: Role;
+  createdAt: string;
+  expiresAt: string;
+  invitedBy: string;
+  status: InvitationStatus;
+}
+
+export interface CreatedInvitation {
+  invitation: Invitation;
+  /** shown once: the secret is not stored */
+  link: string;
+  emailed: boolean;
+}
+
+export interface InvitationPreview {
+  organizationName: string;
+  email: string;
+  role: Role;
+  expiresAt: string;
+}
+
+/** A change pushed by GET /api/events. */
+export interface LiveIncidentEvent {
+  id: number;
+  organizationId: number;
+  status: IncidentStatus;
+  severity: Severity;
+  opened: boolean;
+}
+
+/** GET /api/incidents/stats */
+export interface IncidentStats {
+  days: number;
+  opened: number;
+  resolved: number;
+  stillOpen: number;
+  mttaSeconds: number | null;
+  mttrSeconds: number | null;
+  perDay: { day: string; critical: number; warning: number }[];
+  byService: { serviceId: number; serviceName: string; incidents: number }[];
+  byRule: { ruleType: RuleType; incidents: number }[];
+}
+
+/** GET /api/logs/histogram */
+export interface LogHistogram {
+  bucketSeconds: number;
+  buckets: { time: string; error: number; warn: number; info: number; debug: number; trace: number }[];
+}
+
+export type SilenceState = "ACTIVE" | "SCHEDULED" | "ENDED" | "CANCELLED";
+
+/** A maintenance window: no incident opens for the services and rules it covers. */
+export interface Silence {
+  id: number;
+  /** null: every service */
+  serviceId: number | null;
+  serviceName: string | null;
+  /** null: every rule */
+  ruleType: RuleType | null;
+  startsAt: string;
+  endsAt: string;
+  reason: string;
+  createdBy: string;
+  cancelledAt: string | null;
+  state: SilenceState;
+}
+
+export interface OnCallMember {
+  userId: number;
+  fullName: string;
+  email: string;
+}
+
+export interface OnCallShift {
+  userId: number;
+  fullName: string;
+  from: string;
+  to: string;
+}
+
+/** GET /api/oncall */
+export interface OnCall {
+  rotationDays: number;
+  anchor: string;
+  escalationEnabled: boolean;
+  escalationMinutes: number;
+  members: OnCallMember[];
+  current: OnCallShift | null;
+  upcoming: OnCallShift[];
+}
+
+export type PublicStatus = "OPERATIONAL" | "DEGRADED" | "OUTAGE" | "MAINTENANCE";
+
+/** GET /api/status/{slug}: the public status page (no metrics, no logs, no people). */
+export interface StatusPage {
+  organizationName: string;
+  status: PublicStatus;
+  generatedAt: string;
+  services: { name: string; status: PublicStatus; availability: number | null; days: { day: string; availability: number | null }[] }[];
+  incidents: {
+    serviceName: string;
+    ruleType: RuleType;
+    severity: Severity;
+    status: IncidentStatus;
+    startedAt: string;
+    resolvedAt: string | null;
+  }[];
+}
+
+export interface TraceSummary {
+  requestId: string;
+  startedAt: string;
+  durationMs: number;
+  spans: number;
+  services: string[];
+  rootService: string;
+  rootRoute: string;
+  errors: number;
+}
+
+export interface Span {
+  id: number;
+  /** the enclosing span, null for the root(s) */
+  parentId: number | null;
+  depth: number;
+  serviceId: number;
+  serviceName: string;
+  route: string;
+  status: number;
+  startOffsetMs: number;
+  durationMs: number;
+}
+
+export interface Trace {
+  requestId: string;
+  startedAt: string;
+  durationMs: number;
+  spans: Span[];
+  logs: LogEntry[];
+}

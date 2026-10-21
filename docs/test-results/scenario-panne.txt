@@ -1,0 +1,21 @@
+== Preparation
+  resolved earlier incident #43
+  resolved earlier incident #42
+  waiting 130 s so the 2-minute rule windows contain only normal traffic…
+== Scenario 1: 30 % of 5xx on the catalogue
+  incident #45 opened 17 s after the failure started
+  back to normal; waiting 130 s for the windows to clear…
+== Scenario 2: +1.5 s latency on the catalogue
+  incident #48 opened 40 s after the failure started
+  back to normal; waiting 130 s for the windows to clear…
+== Scenario 3: the catalogue stops
+ Container incidentradar-catalogue-1  Stopping
+ Container incidentradar-catalogue-1  Stopped
+  incident #52 opened 59 s after the stop (rule: 60 s without heartbeat)
+ Container incidentradar-db-1  Waiting
+ Container incidentradar-db-1  Healthy
+ Container incidentradar-api-1  Waiting
+ Container incidentradar-api-1  Healthy
+ Container incidentradar-catalogue-1  Starting
+ Container incidentradar-catalogue-1  Started
+  catalogue restarted
