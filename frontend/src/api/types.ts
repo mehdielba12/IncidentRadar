@@ -605,3 +605,55 @@ export interface ErrorDetail {
   occurrences24h: number;
   occurrences7d: number;
 }
+
+/** The figures of one week (Monday to Sunday, UTC). */
+export interface WeeklyReport {
+  weekStart: string;
+  weekEnd: string;
+  organizationName: string;
+  incidents: ReportIncidents;
+  previous: ReportIncidents;
+  perDay: { day: string; critical: number; warning: number }[];
+  topServices: { name: string; count: number }[];
+  byRule: { name: string; count: number }[];
+  longest: { id: number; title: string; service: string; durationSeconds: number; resolved: boolean }[];
+  slos: { service: string; objective: number; availability: number | null; budgetRemaining: number | null }[];
+  uptime: { name: string; service: string; availability: number | null; failures: number }[];
+  errors: {
+    newGroups: number;
+    regressions: number;
+    occurrences: number;
+    top: { id: number; title: string; service: string; occurrences: number; isNew: boolean }[];
+  };
+  traffic: { requests: number; errorRate: number | null };
+  deployments: number;
+}
+
+export interface ReportIncidents {
+  opened: number;
+  critical: number;
+  resolved: number;
+  stillOpen: number;
+  mttaSeconds: number | null;
+  mttrSeconds: number | null;
+}
+
+export interface StoredReport {
+  weekStart: string;
+  /** null for a preview (not stored) */
+  generatedAt: string | null;
+  sentAt: string | null;
+  recipients: string;
+  summary: string;
+  /** the model that wrote the summary, null without AI */
+  summaryModel: string | null;
+  data: WeeklyReport;
+  preview: boolean;
+}
+
+export interface ReportList {
+  enabled: boolean;
+  /** the last complete week */
+  lastWeek: string;
+  reports: StoredReport[];
+}

@@ -21,6 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/traces", label: "nav.traces", icon: "traces" },
   { to: "/uptime", label: "nav.uptime", icon: "uptime" },
   { to: "/rules", label: "nav.rules", icon: "rules" },
+  { to: "/reports", label: "nav.reports", icon: "report" },
   { to: "/silences", label: "nav.silences", icon: "silence" },
   { to: "/oncall", label: "nav.oncall", icon: "oncall" },
   { to: "/services", label: "nav.services", icon: "services", role: "ADMIN" },

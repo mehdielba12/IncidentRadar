@@ -49,7 +49,7 @@ public abstract class IntegrationTest {
     @BeforeEach
     void cleanDatabase() {
         jdbc.execute(
-                "TRUNCATE demo_runs, slos, request_minutes, rate_limit_buckets, notification_outbox, incident_events, incidents, users, services, ingestion_keys, log_events,"
+                "TRUNCATE weekly_reports, demo_runs, slos, request_minutes, rate_limit_buckets, notification_outbox, incident_events, incidents, users, services, ingestion_keys, log_events,"
                         + " request_metrics, heartbeats, deployments RESTART IDENTITY CASCADE");
         // Organizations created by sign-up tests; the default one (migration V11) stays.
         jdbc.execute("DELETE FROM alert_rules WHERE organization_id <> 1 OR type = 'CUSTOM'");
@@ -57,7 +57,7 @@ public abstract class IntegrationTest {
         jdbc.execute(
                 "UPDATE organizations SET name = 'IncidentRadar', webhook_url = NULL, webhook_secret = NULL, notify_emails = NULL,"
                         + " sso_domain = NULL, status_page_enabled = FALSE, status_page_slug = NULL, slack_signing_secret = NULL,"
-                        + " escalation_enabled = FALSE, escalation_minutes = 15, oncall_rotation_days = 7");
+                        + " escalation_enabled = FALSE, escalation_minutes = 15, oncall_rotation_days = 7, weekly_report_enabled = TRUE");
         jdbc.execute("UPDATE alert_rules SET runbook = ''");
     }
 
