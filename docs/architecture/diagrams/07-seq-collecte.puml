@@ -1,0 +1,38 @@
+@startuml seq-collecte
+!include _style.iuml
+autonumber
+
+participant "Service Commandes" as app
+participant "Client de collecte" as client
+participant "IngestController" as ctrl
+participant "IngestionKeyFilter" as keyf
+participant "IngestService" as svc
+database "PostgreSQL" as db
+
+app -> client : record(log / mesure HTTP)
+client -> client : ajouter au tampon borné\n(si plein : rejeter + compteur de pertes)
+...toutes les 2 s ou 100 événements...
+client -> ctrl : POST /api/ingest/batch\nX-Ingestion-Key: ir_xxx\n[≤ 500 événements, ≤ 1 Mo]
+ctrl -> keyf : authentifier la clé
+keyf -> db : SELECT key WHERE prefix = ?
+keyf -> keyf : comparer le hash (temps constant)
+alt clé inconnue, révoquée ou service désactivé
+  keyf --> client : 401
+  client -> client : ne pas réessayer, journaliser
+else clé valide
+  ctrl -> ctrl : valider chaque événement\n(champs, tailles, date UTC)
+  ctrl -> svc : ingest(service, events)
+  svc -> db : INSERT ... ON CONFLICT (service_id, event_id)\nDO NOTHING
+  note right
+    L'identifiant d'événement rend
+    l'envoi idempotent : un lot renvoyé
+    après un timeout n'est pas compté deux fois.
+  end note
+  db --> svc : lignes insérées
+  svc --> client : 202 { accepted, duplicates, rejected[] }
+end
+
+alt erreur réseau, 429 ou 5xx
+  client -> client : nouvel essai avec délai croissant\n(1 s, 2 s, 4 s ... + aléa)
+end
+@enduml

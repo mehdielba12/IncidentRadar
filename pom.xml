@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.incidentradar</groupId>
+    <artifactId>incidentradar</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>IncidentRadar</name>
+    <description>Monitoring and incident diagnosis platform</description>
+
+    <modules>
+        <module>common</module>
+        <module>api</module>
+        <module>worker</module>
+        <module>client</module>
+        <module>client-spring</module>
+        <module>demo/demo-support</module>
+        <module>demo/catalogue</module>
+        <module>demo/commandes</module>
+    </modules>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- Security fixes ahead of the next Spring Boot patch (found by Trivy, see the security workflow).
+             Remove once Spring Boot manages these versions or newer. -->
+        <tomcat.version>11.0.25</tomcat.version>
+        <jackson-bom.version>3.1.7</jackson-bom.version>
+        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
+        <anthropic-java.version>2.71.0</anthropic-java.version>
+        <springdoc.version>3.1.1</springdoc.version>
+    </properties>
+
+    <build>
+        <plugins>
+            <!-- Code formatting: `./mvnw spotless:apply` formats, `./mvnw verify` fails on unformatted code. -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>3.10.4</version>
+                <configuration>
+                    <java>
+                        <palantirJavaFormat>
+                            <version>2.102.0</version>
+                        </palantirJavaFormat>
+                        <removeUnusedImports/>
+                        <trimTrailingWhitespace/>
+                        <endWithNewline/>
+                        <!-- LF everywhere, as stored by git (.gitattributes). -->
+                        <lineEndings>UNIX</lineEndings>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <phase>verify</phase>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.incidentradar</groupId>
+                <artifactId>common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.incidentradar</groupId>
+                <artifactId>client</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.incidentradar</groupId>
+                <artifactId>client-spring</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.incidentradar</groupId>
+                <artifactId>demo-support</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

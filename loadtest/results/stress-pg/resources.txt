@@ -1,0 +1,13 @@
+incidentradar-api-1              CPU avg   24.2 %  max   51.0 %   RAM max     521 MiB
+incidentradar-catalogue-1        CPU avg    1.4 %  max    1.8 %   RAM max     199 MiB
+incidentradar-commandes-1        CPU avg    1.9 %  max    3.5 %   RAM max     225 MiB
+incidentradar-db-1               CPU avg   10.5 %  max   20.1 %   RAM max     188 MiB
+incidentradar-frontend-1         CPU avg    0.0 %  max    0.0 %   RAM max      11 MiB
+incidentradar-grafana-1          CPU avg    0.5 %  max    1.3 %   RAM max     101 MiB
+incidentradar-prometheus-1       CPU avg    0.0 %  max    0.3 %   RAM max      48 MiB
+incidentradar-worker-1           CPU avg    0.4 %  max    1.3 %   RAM max     384 MiB
+suspicious_bardeen               CPU avg    9.1 %  max   10.9 %   RAM max      26 MiB
+talentflow-api-1                 CPU avg    0.5 %  max    0.7 %   RAM max      79 MiB
+talentflow-db-1                  CPU avg    3.1 %  max    4.0 %   RAM max      66 MiB
+talentflow-mailpit-1             CPU avg    0.4 %  max    2.2 %   RAM max      16 MiB
+talentflow-web-1                 CPU avg    0.0 %  max    0.0 %   RAM max      12 MiB

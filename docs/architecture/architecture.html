@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>IncidentRadar — Dossier d'architecture</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  @page wide { size: A4 landscape; margin: 14mm 14mm; }
+  section.wide { page: wide; }
+  section.wide figure img { max-height: 160mm; }
+  :root { --ink: #0F172A; --muted: #475569; --line: #CBD5E1; --brand: #1E3A5F; --soft: #F1F6FC; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; margin: 0; background: #fff; }
+  h1, h2, h3 { color: var(--brand); line-height: 1.25; }
+  h2 { font-size: 17pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2px solid var(--brand); }
+  h2 .num { color: var(--muted); font-weight: 400; margin-right: 2mm; }
+  h3 { font-size: 12pt; margin: 6mm 0 2mm; }
+  p { margin: 0 0 3mm; }
+  ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  section { page-break-before: always; }
+  .avoid { page-break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 1.6mm 2.2mm; text-align: left; vertical-align: top; }
+  th { background: var(--soft); color: var(--brand); font-weight: 600; }
+  td.c, th.c { text-align: center; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #F1F5F9; padding: 0 1mm; border-radius: 2px; }
+  figure { margin: 3mm 0 5mm; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 205mm; }
+  figcaption { font-size: 9pt; color: var(--muted); margin-top: 2mm; }
+  .note { border-left: 3px solid #D4A72C; background: #FFF8E1; padding: 2mm 3mm; margin: 3mm 0; font-size: 9.5pt; page-break-inside: avoid; }
+  .yes { color: #15803D; font-weight: 700; }
+  .no { color: #94A3B8; }
+
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .kicker { color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-size: 10pt; }
+  .cover h1 { font-size: 40pt; margin: 4mm 0 2mm; }
+  .cover .subtitle { font-size: 16pt; color: var(--muted); margin-bottom: 14mm; }
+  .cover table { width: auto; font-size: 10pt; }
+  .cover td { border: none; padding: 1mm 8mm 1mm 0; }
+  .cover td:first-child { color: var(--muted); }
+
+  .toc ol { padding-left: 6mm; columns: 2; column-gap: 10mm; }
+  .toc li { margin-bottom: 1.5mm; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="kicker">Dossier d'architecture</div>
+  <h1>IncidentRadar</h1>
+  <div class="subtitle">Plateforme de monitoring et de diagnostic des incidents logiciels</div>
+  <table>
+    <tr><td>Version</td><td>1.0</td></tr>
+    <tr><td>Date</td><td>9 octobre 2026</td></tr>
+    <tr><td>Documents liés</td><td>Cahier des charges v1.0, addendum v1.1</td></tr>
+    <tr><td>Stack</td><td>Java 21 · Spring Boot 4.1 · PostgreSQL 17 · React + TypeScript · Docker · Azure</td></tr>
+  </table>
+</div>
+
+<section class="toc">
+  <h2>Sommaire</h2>
+  <ol>
+    <li>Objet et principes</li>
+    <li>Acteurs et responsabilités</li>
+    <li>Diagramme de contexte</li>
+    <li>Diagramme de cas d'utilisation</li>
+    <li>Architecture logique (composants)</li>
+    <li>Organisation du code</li>
+    <li>Modèle de données (classes)</li>
+    <li>Séquence : authentification</li>
+    <li>Séquence : collecte des événements</li>
+    <li>Activité : client de collecte</li>
+    <li>Séquence : détection et ouverture d'incident</li>
+    <li>États : cycle de vie d'un incident</li>
+    <li>Séquence : investigation et résolution</li>
+    <li>Séquence : assistant IA (extension)</li>
+    <li>Déploiement</li>
+    <li>Décisions d'architecture</li>
+    <li>Exigences non fonctionnelles</li>
+  </ol>
+
+  <h3>Objet du document</h3>
+  <p>Ce dossier décrit l'architecture cible d'IncidentRadar : qui utilise le système, comment il est découpé, comment les données circulent et où il est déployé. Il sert de référence pour les étapes 2 à 7 du plan de réalisation. Les diagrammes sont écrits en PlantUML dans <code>docs/architecture/diagrams/</code> et évoluent avec le code.</p>
+</section>
+
+<section>
+  <h2><span class="num">1</span>Objet et principes</h2>
+  <p>IncidentRadar reçoit les logs et métriques d'applications, détecte les anomalies selon des règles, ouvre des incidents sans doublon et rassemble les preuves utiles à l'investigation (logs, métriques, déploiements récents).</p>
+
+  <h3>Style d'architecture : monolithe modulaire + worker séparé</h3>
+  <p>Le système est composé de <strong>deux processus Spring Boot</strong> qui partagent une base PostgreSQL et un module commun :</p>
+  <ul>
+    <li><strong>API</strong> : reçoit les événements des applications et sert le frontend (authentification, consultation, gestion des incidents).</li>
+    <li><strong>Worker</strong> : exécute les traitements périodiques (évaluation des règles, contrôle des heartbeats, purge). Une évaluation lente ne ralentit donc jamais la collecte.</li>
+  </ul>
+  <p>Ce découpage est volontairement plus simple que des microservices : une seule équipe, une seule base, un volume cible de 50 événements par seconde. Les frontières entre modules restent nettes (packages par domaine) pour pouvoir extraire un service plus tard si les mesures le justifient.</p>
+
+  <h3>Principes directeurs</h3>
+  <table>
+    <tr><th>Principe</th><th>Application concrète</th></tr>
+    <tr><td>Ne jamais afficher un faux état sain</td><td>Sans données, le dashboard affiche « données indisponibles ». Un heartbeat manquant signale une perte de signal, pas un arrêt prouvé.</td></tr>
+    <tr><td>Idempotence partout</td><td>Chaque événement porte un identifiant ; un lot renvoyé n'est pas compté deux fois. Une seule ligne d'incident ouvert par (service, règle), garantie par la base.</td></tr>
+    <tr><td>Sécurité côté serveur</td><td>Rôles vérifiés par l'API à chaque requête ; tokens révocables ; clés de collecte stockées hachées.</td></tr>
+    <tr><td>Indices, pas conclusions</td><td>Un déploiement proche d'une anomalie est présenté comme un indice temporel. L'assistant IA sépare faits et hypothèses et cite ses preuves.</td></tr>
+    <tr><td>Mesurer avant d'ajouter</td><td>Pas de file de messages ni de base de séries temporelles tant que les tests de charge ne les justifient pas.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="num">2</span>Acteurs et responsabilités</h2>
+  <table>
+    <tr><th style="width:18%">Acteur</th><th style="width:14%">Type</th><th>Responsabilités</th></tr>
+    <tr><td><strong>Administrateur</strong></td><td>Humain</td><td>Crée et désactive les comptes, attribue les rôles. Déclare les services surveillés (nom, environnement), crée et révoque leurs clés de collecte. Configure les règles d'alerte (seuils, fenêtres). Hérite de tous les droits du Développeur.</td></tr>
+    <tr><td><strong>Développeur</strong></td><td>Humain</td><td>Reçoit les incidents, les prend en charge ou les attribue, consulte la timeline, commente, demande une analyse IA et résout l'incident. Hérite des droits du Lecteur.</td></tr>
+    <tr><td><strong>Lecteur</strong></td><td>Humain</td><td>Consulte les dashboards, les logs et les incidents. Aucune modification possible (manager, support, stagiaire).</td></tr>
+    <tr><td><strong>Application surveillée</strong></td><td>Système externe</td><td>Envoie ses logs, mesures HTTP, heartbeats et déploiements via le client de collecte Java, authentifiée par sa clé de collecte. N'a accès à aucune autre donnée.</td></tr>
+    <tr><td><strong>Worker (horloge)</strong></td><td>Acteur temporel interne</td><td>Toutes les 10 secondes : évalue les règles, ouvre ou enrichit les incidents. Chaque nuit : purge les logs et mesures de plus de 7 jours.</td></tr>
+    <tr><td><strong>Fournisseur LLM</strong></td><td>Système externe (extension)</td><td>Claude (Anthropic), via le SDK officiel Java. Produit un résumé et des hypothèses à partir des données de l'incident. Ne reçoit ni secrets ni données personnelles ; son indisponibilité ne bloque rien.</td></tr>
+    <tr><td><strong>Prometheus / Grafana</strong></td><td>Système externe (optionnel)</td><td>Lit les métriques internes de l'API et du worker (santé de la plateforme elle-même).</td></tr>
+  </table>
+
+  <h3>Matrice des permissions</h3>
+  <table>
+    <tr><th>Action</th><th class="c">Lecteur</th><th class="c">Développeur</th><th class="c">Admin</th><th class="c">Application (clé)</th></tr>
+    <tr><td>Consulter dashboards, logs, incidents, timeline</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>Prendre en charge, attribuer, commenter, résoudre un incident</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>Demander une analyse IA</td><td class="c no">—</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>Gérer comptes, services, clés, règles</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td><td class="c no">—</td></tr>
+    <tr><td>Envoyer des événements (<code>/api/ingest</code>)</td><td class="c no">—</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">✓</td></tr>
+  </table>
+  <div class="note">Les utilisateurs humains s'authentifient par JWT ; les applications par une clé de collecte. Les deux mécanismes sont séparés : une clé de collecte ne permet jamais de lire des données.</div>
+</section>
+
+<section>
+  <h2><span class="num">3</span>Diagramme de contexte</h2>
+  <p>Vue d'ensemble : IncidentRadar comme une boîte noire, avec les personnes et systèmes qui interagissent avec lui.</p>
+  <figure><img src="build/contexte.svg" alt="Diagramme de contexte"><figcaption>Figure 1 — Contexte du système</figcaption></figure>
+</section>
+
+<section>
+  <h2><span class="num">4</span>Diagramme de cas d'utilisation</h2>
+  <p>Les rôles humains sont hiérarchiques : le Développeur hérite des cas du Lecteur, l'Administrateur hérite de ceux du Développeur. L'ouverture d'un incident étend l'évaluation des règles lorsque la condition est satisfaite.</p>
+  <figure><img src="build/cas-utilisation.svg" alt="Cas d'utilisation"><figcaption>Figure 2 — Cas d'utilisation</figcaption></figure>
+</section>
+
+<section class="wide">
+  <h2><span class="num">5</span>Architecture logique (composants)</h2>
+  <figure><img src="build/composants.svg" alt="Composants"><figcaption>Figure 3 — Composants et dépendances</figcaption></figure>
+</section>
+
+<section>
+  <h3>Architecture logique : rôle des composants</h3>
+  <table>
+    <tr><th style="width:24%">Composant</th><th>Rôle</th></tr>
+    <tr><td>Client de collecte</td><td>Librairie Java ajoutée aux applications : tampon borné, envoi par lots, nouvelles tentatives avec délai croissant, comptage des pertes.</td></tr>
+    <tr><td>API · Sécurité</td><td>Spring Security : JWT pour les utilisateurs, clé de collecte pour les applications, contrôle des rôles.</td></tr>
+    <tr><td>API · Collecte</td><td>Valide et enregistre les lots d'événements de façon idempotente.</td></tr>
+    <tr><td>API · Comptes &amp; services</td><td>Administration des utilisateurs, services, clés et règles.</td></tr>
+    <tr><td>API · Métriques &amp; logs</td><td>Agrégations pour le dashboard (volume, taux de 5xx, p95, dernier heartbeat) et recherche paginée des logs.</td></tr>
+    <tr><td>API · Incidents &amp; timeline</td><td>Cycle de vie des incidents, commentaires, attribution, construction de la timeline.</td></tr>
+    <tr><td>Worker</td><td>Évaluation des règles, contrôle des heartbeats, purge des données anciennes.</td></tr>
+    <tr><td>common</td><td>Entités JPA, repositories et migrations Flyway partagés ; le schéma est appliqué par l'API au démarrage.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="num">6</span>Organisation du code</h2>
+  <p>Projet Maven multi-module. Dans chaque module, le code est rangé <strong>par domaine</strong> (et non par couche technique), chaque domaine suivant le découpage Controller → Service → Repository.</p>
+  <table>
+    <tr><th style="width:38%">Module / package</th><th>Contenu</th></tr>
+    <tr><td><code>common</code> · <code>common.user</code>, <code>common.service</code>, <code>common.ingest</code>, <code>common.incident</code></td><td>Entités, repositories, logique d'incident partagée par l'API et le worker ; <code>db/migration</code> (Flyway).</td></tr>
+    <tr><td><code>api</code> · <code>api.config</code></td><td>Configuration Spring Security, CORS, propriétés.</td></tr>
+    <tr><td><code>api.auth</code></td><td>Connexion, déconnexion, émission et vérification des JWT.</td></tr>
+    <tr><td><code>api.user</code>, <code>api.service</code></td><td>Administration des comptes, services et clés.</td></tr>
+    <tr><td><code>api.ingest</code></td><td>Endpoint de collecte, filtre de clé, validation, limites de débit.</td></tr>
+    <tr><td><code>api.metrics</code>, <code>api.logs</code></td><td>Requêtes de lecture pour le dashboard et la recherche.</td></tr>
+    <tr><td><code>api.incident</code>, <code>api.ai</code></td><td>Incidents, timeline, assistant IA.</td></tr>
+    <tr><td><code>worker</code> · <code>worker.rules</code>, <code>worker.retention</code></td><td>Tâches planifiées.</td></tr>
+    <tr><td><code>client</code> (étape 2)</td><td>Client de collecte Java, sans dépendance à Spring.</td></tr>
+    <tr><td><code>demo/catalogue</code>, <code>demo/commandes</code></td><td>Applications de démonstration avec injection de pannes.</td></tr>
+    <tr><td><code>frontend</code></td><td>React + TypeScript (Vite).</td></tr>
+  </table>
+</section>
+
+<section class="wide">
+  <h2><span class="num">7</span>Modèle de données (classes)</h2>
+  <figure><img src="build/classes.svg" alt="Diagramme de classes"><figcaption>Figure 4 — Entités principales</figcaption></figure>
+</section>
+
+<section>
+  <h3>Modèle de données : points de conception</h3>
+  <ul>
+    <li><strong>Idempotence de la collecte :</strong> contrainte unique <code>(service_id, event_id)</code> sur chaque table d'événements, insertion avec <code>ON CONFLICT DO NOTHING</code>.</li>
+    <li><strong>Un seul incident ouvert :</strong> index unique partiel <code>(service_id, rule_id) WHERE status &lt;&gt; 'RESOLVED'</code>. Même deux workers concurrents ne peuvent pas créer de doublon.</li>
+    <li><strong>Performances :</strong> index <code>(service_id, timestamp)</code> sur les tables volumineuses ; rétention de 7 jours pour les logs et mesures.</li>
+    <li><strong>Historique :</strong> chaque action sur un incident est un <code>IncidentEvent</code> (auteur, date, contenu), jamais une modification silencieuse.</li>
+    <li><strong>Clés de collecte :</strong> seule l'empreinte (hash) est stockée ; la clé complète n'est affichée qu'une fois, à la création.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">8</span>Séquence : authentification</h2>
+  <p>Implémenté à l'étape 1. Le JWT porte la <code>tokenVersion</code> de l'utilisateur ; la déconnexion, la désactivation ou un changement de rôle l'incrémente, ce qui invalide immédiatement tous les tokens émis.</p>
+  <figure><img src="build/seq-authentification.svg" alt="Séquence authentification"><figcaption>Figure 5 — Connexion, requête authentifiée, déconnexion</figcaption></figure>
+</section>
+
+<section>
+  <h2><span class="num">9</span>Séquence : collecte des événements</h2>
+  <figure><img src="build/seq-collecte.svg" alt="Séquence collecte"><figcaption>Figure 6 — Envoi d'un lot d'événements</figcaption></figure>
+  <div class="note">Limites appliquées : 500 événements et 1 Mo par lot, 8 Ko par message de log, débit limité par clé (réponse 429). Les données envoyées ne doivent contenir ni mot de passe, ni token, ni donnée personnelle.</div>
+</section>
+
+<section>
+  <h2><span class="num">10</span>Activité : client de collecte</h2>
+  <p>Le client ne doit jamais bloquer ni faire tomber l'application surveillée. En cas de saturation, il perd des événements, mais les compte.</p>
+  <figure><img src="build/activite-client.svg" alt="Activité client" style="max-height:215mm"><figcaption>Figure 7 — Tampon, envoi et nouvelles tentatives</figcaption></figure>
+</section>
+
+<section>
+  <h2><span class="num">11</span>Séquence : détection et ouverture d'incident</h2>
+  <figure><img src="build/seq-detection.svg" alt="Séquence détection"><figcaption>Figure 8 — Évaluation périodique des règles par le worker</figcaption></figure>
+  <table>
+    <tr><th>Règle</th><th>Condition initiale</th></tr>
+    <tr><td>Erreurs élevées</td><td>Plus de 5 % de réponses 5xx sur 2 minutes, avec au moins 20 requêtes</td></tr>
+    <tr><td>Latence élevée</td><td>p95 supérieur à 1 000 ms sur 2 minutes, avec au moins 20 requêtes</td></tr>
+    <tr><td>Service silencieux</td><td>Aucun heartbeat depuis 60 secondes</td></tr>
+    <tr><td>Budget d'erreurs consommé trop vite (SLO)</td><td>Pour un service avec objectif : taux d'erreurs supérieur à 14,4 fois le budget sur 1 heure et sur ses 5 dernières minutes, avec au moins 100 requêtes</td></tr>
+    <tr><td>Comportement inhabituel (statistique)</td><td>Sur les 2 dernières minutes, p95 à plus de 3 écarts-types au-dessus de la référence du service (60 minutes précédentes) et 1,5 fois sa moyenne, ou trafic à plus de 3 écarts-types en dessous et divisé par deux. Silencieuse tant que l'historique compte moins de 20 minutes avec du trafic.</td></tr>
+  </table>
+  <h3>Budget d'erreurs (SLO)</h3>
+  <p>Pour un service doté d'un objectif de disponibilité (par exemple 99,5 % sur 28 jours), la règle « Budget d'erreurs consommé trop vite » compare le taux d'erreurs au budget (1 − objectif) : à 14,4, 2 % d'un budget de 30 jours partent en une heure. Elle ne se déclenche que si la fenêtre d'une heure <em>et</em> ses 5 dernières minutes dépassent le seuil (alerte multi-fenêtres du Google SRE workbook). Le budget sur 28 jours est lu dans des agrégats par minute (<code>request_minutes</code>), calculés par le worker et conservés 35 jours, alors que les événements bruts le sont 7 jours.</p>
+  <h3>Corrélation entre services</h3>
+  <p><strong>Carte des services.</strong> client-spring envoie l'identifiant de chaque requête mesurée ; quand deux services ont mesuré le même identifiant, l'un a appelé l'autre (celui dont la requête commence avant et dure plus longtemps). La carte est donc découverte sans configuration, et le replay d'un incident la colore minute par minute.</p>
+  <p>L'identifiant de requête est propagé d'un service à l'autre. Deux incidents de services différents, proches dans le temps (±5 minutes), sont liés quand au moins 3 requêtes en échec apparaissent dans les logs d'erreur des deux. Le service qui a journalisé ces erreurs en premier est l'<strong>origine probable</strong> ; les incidents liés sont regroupés (union-find) dans la liste et transmis comme preuves à l'assistant IA. C'est un indice, pas une preuve de cause.</p>
+  <p>Avec une évaluation toutes les 10 secondes, l'incident est ouvert au plus ~10 secondes après que la condition est satisfaite, en dessous de l'objectif de 30 secondes du cahier des charges.</p>
+</section>
+
+<section>
+  <h2><span class="num">12</span>États : cycle de vie d'un incident</h2>
+  <figure><img src="build/etats-incident.svg" alt="États incident"><figcaption>Figure 9 — Ouvert → En cours → Résolu</figcaption></figure>
+  <p>Chaque transition enregistre son auteur et son horodatage dans l'historique. La résolution est manuelle dans le MVP.</p>
+</section>
+
+<section>
+  <h2><span class="num">13</span>Séquence : investigation et résolution</h2>
+  <figure><img src="build/seq-investigation.svg" alt="Séquence investigation"><figcaption>Figure 10 — Timeline, prise en charge, commentaire, résolution</figcaption></figure>
+</section>
+
+<section>
+  <h2><span class="num">14</span>Séquence : assistant IA (extension)</h2>
+  <figure><img src="build/seq-assistant-ia.svg" alt="Séquence assistant IA"><figcaption>Figure 11 — Analyse d'un incident avec références aux preuves</figcaption></figure>
+  <ul>
+    <li>Les logs sont transmis comme <strong>données non fiables</strong>, jamais comme instructions (protection contre l'injection de prompt).</li>
+    <li>La réponse suit un schéma JSON ; toute référence à un événement inexistant est rejetée.</li>
+    <li>L'assistant n'exécute aucune commande et ne corrige rien automatiquement.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="num">15</span>Déploiement</h2>
+  <figure><img src="build/deploiement.svg" alt="Déploiement"><figcaption>Figure 12 — Déploiement cible sur Azure</figcaption></figure>
+  <table>
+    <tr><th>Environnement</th><th>Composition</th></tr>
+    <tr><td>Local (développement)</td><td>Docker Compose : <code>db</code> (PostgreSQL 17, port hôte 5433), <code>api</code> (8080), <code>worker</code>, puis frontend et démos. Une commande : <code>docker compose up -d --build</code>.</td></tr>
+    <tr><td>CI</td><td>GitHub Actions : build Maven, tests avec Testcontainers, tests de l'interface, Playwright contre Docker Compose et contre kind ; CodeQL et Trivy (échec sur une vulnérabilité haute ou critique corrigeable).</td></tr>
+    <tr><td>Démo publique</td><td><code>DEMO_MODE=true</code> (Compose), <code>demo.publicMode</code> (Helm) ou <code>publicDemo</code> (Bicep) : uniquement sur une instance qui ne surveille que les services de démo.</td></tr>
+    <tr><td>Kubernetes</td><td>Chart Helm <code>deploy/helm/incidentradar</code> : API (2 réplicas, HPA optionnel), worker, frontend (Ingress optionnel), PostgreSQL en StatefulSet ou base externe. Conteneurs non-root, système de fichiers en lecture seule, sondes liveness/readiness, NetworkPolicy sur la base. Testé sur kind en CI avec la suite Playwright.</td></tr>
+    <tr><td>Démonstration en ligne</td><td>Azure Container Apps (api, worker, démos), Azure Database for PostgreSQL, Azure Static Web Apps (frontend), secrets dans Key Vault, HTTPS de bout en bout.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="num">16</span>Décisions d'architecture</h2>
+  <table>
+    <tr><th style="width:24%">Décision</th><th style="width:38%">Choix</th><th>Alternative écartée et raison</th></tr>
+    <tr><td>Découpage</td><td>Monolithe modulaire (API) + worker séparé</td><td>Microservices : complexité opérationnelle injustifiée pour une équipe et 50 évts/s.</td></tr>
+    <tr><td>Stockage des métriques</td><td>PostgreSQL avec index (service, date) et rétention 7 jours</td><td>Base de séries temporelles (TimescaleDB, InfluxDB) : à envisager seulement si les tests de charge le montrent.</td></tr>
+    <tr><td>Transport</td><td>HTTP par lots, synchrone</td><td>Kafka / RabbitMQ : ajoutés uniquement si les mesures montrent une saturation.</td></tr>
+    <tr><td>Anti-doublon d'incident</td><td>Index unique partiel en base</td><td>Verrou en mémoire : ne survit pas à un redémarrage ni à plusieurs workers.</td></tr>
+    <tr><td>Sessions</td><td>JWT court + <code>tokenVersion</code> en base, dans un cookie <code>HttpOnly</code> <code>SameSite=Strict</code> côté navigateur</td><td>JWT pur : impossible à révoquer avant expiration. Token en <code>localStorage</code> : lisible par un script injecté (XSS).</td></tr>
+    <tr><td>Limites de débit</td><td>Compartiments à jetons dans PostgreSQL (upsert atomique)</td><td>Limiteur en mémoire : compteurs différents par instance. Redis : une brique de plus pour un volume modeste.</td></tr>
+    <tr><td>Notifications</td><td>Outbox transactionnelle livrée par le worker (webhook signé, email), avec reprises</td><td>Envoi direct pendant la détection : perte possible en cas de panne, détection ralentie par un destinataire lent.</td></tr>
+    <tr><td>Schéma</td><td>Migrations Flyway versionnées, appliquées par l'API</td><td><code>ddl-auto=update</code> d'Hibernate : non reproductible, dangereux en production.</td></tr>
+    <tr><td>Tests</td><td>Testcontainers avec une vraie PostgreSQL</td><td>H2 en mémoire : ne supporte pas <code>percentile_cont</code> ni les index partiels de la même façon.</td></tr>
+    <tr><td>Détection d'anomalies</td><td>Écart à la référence propre à chaque service (z-score sur 60 min), en SQL dans le worker</td><td>Modèle de machine learning : opaque, à entraîner et à surveiller ; un écart statistique suffit et s'explique dans l'incident.</td></tr>
+    <tr><td>Corrélation</td><td>Requêtes en échec communes (identifiant de requête propagé)</td><td>Simple proximité dans le temps : lierait des incidents indépendants.</td></tr>
+    <tr><td>Carte des services</td><td>Déduite des identifiants de requête mesurés par deux services</td><td>Déclaration manuelle des dépendances : toujours en retard sur le code. Traçage distribué complet : une brique de plus, inutile pour dessiner les appels.</td></tr>
+    <tr><td>SLO sur 28 jours</td><td>Agrégats par minute en PostgreSQL, upsert idempotent, 35 jours</td><td>Garder 28 jours de données brutes : volume et requêtes lentes. Base de séries temporelles : une brique de plus.</td></tr>
+    <tr><td>Percentiles sur de longues périodes</td><td>Histogramme de latence par minute (18 tranches), p95 interpolé sur les histogrammes additionnés</td><td>Trier toutes les durées brutes : 16,6 s pour 7 jours mesurés. Stocker le p95 de chaque minute : des p95 ne s'additionnent pas.</td></tr>
+    <tr><td>Post-mortem</td><td>Brouillon généré à partir des données, chaque piste avec sa source ; cause racine laissée à l'équipe</td><td>Rédaction entièrement par l'IA : présenterait des hypothèses comme des faits.</td></tr>
+    <tr><td>Démo publique</td><td>Session visiteur en lecture seule, une panne à la fois (verrou en base), arrêt automatique côté service de démo</td><td>Compte de démo au mot de passe publié : modifiable par n'importe qui, et réutilisable ailleurs.</td></tr>
+    <tr><td>Intégration</td><td>Client HTTP maison d'abord</td><td>OpenTelemetry complet : prévu comme évolution après le MVP.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="num">17</span>Exigences non fonctionnelles</h2>
+  <table>
+    <tr><th style="width:26%">Exigence</th><th>Réponse architecturale</th><th style="width:20%">Vérification</th></tr>
+    <tr><td>Charge : 50 évts/s pendant 10 min</td><td>Insertion par lots, pool de connexions, index ciblés</td><td>Test de charge (k6 ou Gatling), rapport publié</td></tr>
+    <tr><td>Détection en moins de 30 s</td><td>Évaluation toutes les 10 s sur fenêtres glissantes</td><td>Scénario de panne chronométré</td></tr>
+    <tr><td>Pas d'incident dupliqué</td><td>Index unique partiel + verrou de ligne</td><td>Test d'intégration avec deux évaluations concurrentes</td></tr>
+    <tr><td>Données conservées après redémarrage</td><td>Volume PostgreSQL persistant ; insertion confirmée avant la réponse 202</td><td>Test de redémarrage</td></tr>
+    <tr><td>Reprise du worker sans doublon</td><td>Worker sans état ; toute la vérité est en base</td><td>Arrêt / relance pendant une panne</td></tr>
+    <tr><td>Sécurité</td><td>Rôles côté serveur, tokens révocables, clés hachées, secrets en variables d'environnement, HTTPS en ligne</td><td>Tests de permissions (403/401)</td></tr>
+    <tr><td>Robustesse de la collecte</td><td>Validation, limites de taille et de débit (429)</td><td>Tests d'intégration</td></tr>
+    <tr><td>Observabilité de la plateforme</td><td>Actuator + Micrometer, export Prometheus</td><td>Dashboard Grafana</td></tr>
+    <tr><td>Installation simple</td><td>Docker Compose et README</td><td>Démarrage sur une machine vierge</td></tr>
+  </table>
+
+  <h3>Correspondance avec le plan de réalisation</h3>
+  <table>
+    <tr><th>Étape</th><th>Composants concernés</th><th>Statut</th></tr>
+    <tr><td>1. Fondations</td><td>Structure, Docker, PostgreSQL, Sécurité, Comptes</td><td>Terminée</td></tr>
+    <tr><td>2. Collecte</td><td>Services &amp; clés, Collecte, client Java, démos</td><td>Terminée</td></tr>
+    <tr><td>3. Visualisation</td><td>Métriques &amp; logs, frontend</td><td>Terminée</td></tr>
+    <tr><td>4. Détection</td><td>Worker, règles, anti-doublon</td><td>Terminée</td></tr>
+    <tr><td>5. Investigation</td><td>Incidents &amp; timeline</td><td>Terminée</td></tr>
+    <tr><td>6. Validation</td><td>Tests de panne et de charge, Azure, Prometheus</td><td>Terminée (déploiement Azure prêt, à lancer)</td></tr>
+    <tr><td>7. Extension</td><td>Assistant IA</td><td>Terminée (activé par une clé API)</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

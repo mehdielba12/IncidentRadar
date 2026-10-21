@@ -1,0 +1,11 @@
+IncidentRadar is starting (the first start applies the database migrations).
+
+  kubectl get pods -l app.kubernetes.io/instance={{ .Release.Name }} -w
+
+Open the dashboard:
+{{- if .Values.frontend.ingress.enabled }}
+  http{{ if .Values.frontend.ingress.tls }}s{{ end }}://{{ .Values.frontend.ingress.host }}
+{{- else }}
+  kubectl port-forward svc/{{ .Release.Name }}-frontend 3000:80
+  then http://localhost:3000  (login: {{ .Values.secrets.adminEmail }})
+{{- end }}

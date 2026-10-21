@@ -1,0 +1,45 @@
+@startuml deploiement
+!include _style.iuml
+
+node "Navigateur" as browser {
+  component "SPA React" as spa
+}
+
+cloud "Microsoft Azure" {
+  node "Azure Static Web Apps" as swa {
+    artifact "frontend (build Vite)" as front
+  }
+  node "Azure Container Apps" as aca {
+    node "Conteneur api" as capi {
+      artifact "api.jar\n(Java 21)" as apijar
+    }
+    node "Conteneur worker" as cworker {
+      artifact "worker.jar\n(Java 21)" as workerjar
+    }
+    node "Conteneurs démo" as cdemo {
+      artifact "catalogue.jar\ncommandes.jar" as demojar
+    }
+  }
+  database "Azure Database for\nPostgreSQL (Flexible Server)" as pg
+  node "Azure Key Vault" as kv
+}
+
+node "GitHub" as gh {
+  artifact "Actions : build, tests,\nimages Docker" as ci
+}
+
+spa --> swa : HTTPS
+spa --> capi : HTTPS /api
+cdemo --> capi : HTTPS /api/ingest
+capi --> pg : JDBC / TLS
+cworker --> pg : JDBC / TLS
+capi ..> kv : secrets
+cworker ..> kv : secrets
+ci ..> aca : déploie les images
+
+note bottom of pg
+  En local, le même ensemble tourne
+  avec **Docker Compose** :
+  db, api, worker (+ frontend, démos).
+end note
+@enduml

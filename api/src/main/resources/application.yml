@@ -1,0 +1,113 @@
+server:
+  # Client address from X-Forwarded-For when behind a trusted proxy (nginx, Azure ingress): used by the login throttle.
+  forward-headers-strategy: native
+
+spring:
+  application:
+    name: incidentradar-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/incidentradar}
+    username: ${DATABASE_USER:incidentradar}
+    password: ${DATABASE_PASSWORD:}
+  flyway:
+    postgresql:
+      # Flyway's default lock is an advisory lock held in an open transaction, which a CREATE INDEX
+      # CONCURRENTLY migration (V9) would wait for forever: use a session-level lock instead.
+      transactional-lock: false
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:25}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate # the schema is owned by Flyway migrations
+  mvc:
+    problemdetails:
+      enabled: true
+
+# API documentation: Swagger UI at /api/docs, OpenAPI description at /api/docs/openapi.json.
+springdoc:
+  api-docs:
+    path: /api/docs/openapi.json
+  swagger-ui:
+    path: /api/docs
+  default-produces-media-type: application/json
+
+management:
+  # Set MANAGEMENT_PORT to serve actuator endpoints on a separate, non-public port (as in Docker Compose).
+  server:
+    port: ${MANAGEMENT_PORT:${server.port:8080}}
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  health:
+    # SMTP is optional (invitation emails): an unreachable mail server must not mark the API down.
+    mail:
+      enabled: false
+  endpoint:
+    health:
+      # liveness and readiness groups, used by Kubernetes probes (also outside Kubernetes, for tests)
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      # Histogram buckets, so Prometheus can compute percentiles across instances.
+      percentiles-histogram:
+        http.server.requests: true
+        incidentradar.ingest.batch: true
+
+incidentradar:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      ttl: 60m
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    # true as soon as the UI is served over HTTPS (Azure); false for local HTTP.
+    cookie-secure: ${COOKIE_SECURE:false}
+  # Invitation emails; without SMTP_HOST the administrator copies the invitation link instead.
+  mail:
+    from: ${NOTIFY_EMAIL_FROM:incidentradar@localhost}
+  # Anyone may create an organization from the login page; set false for a single-team instance.
+  signup:
+    enabled: ${SIGNUP_ENABLED:true}
+  # Single sign-on (OpenID Connect). A provider is offered on the login page once its client id is set.
+  # Callback URL to register with the provider: <PUBLIC_URL>/api/auth/oidc/callback/<provider id>
+  sso:
+    public-url: ${PUBLIC_URL:http://localhost:3000}
+    providers:
+      google:
+        name: Google
+        issuer-uri: https://accounts.google.com
+        client-id: ${OIDC_GOOGLE_CLIENT_ID:}
+        client-secret: ${OIDC_GOOGLE_CLIENT_SECRET:}
+      # Any OpenID Connect provider: Keycloak, Okta, Auth0, Microsoft Entra ID (single tenant)…
+      oidc:
+        name: ${OIDC_NAME:SSO}
+        issuer-uri: ${OIDC_ISSUER_URI:}
+        client-id: ${OIDC_CLIENT_ID:}
+        client-secret: ${OIDC_CLIENT_SECRET:}
+        trust-email: ${OIDC_TRUST_EMAIL:false}
+  bootstrap-admin:
+    email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+  # Demo only: "service=ir_key,..." registers services and keys at startup.
+  bootstrap-ingestion-keys: ${BOOTSTRAP_INGESTION_KEYS:}
+  # Incident analysis assistant; disabled when no API key is set.
+  ai:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-opus-5-5}
+    effort: ${AI_EFFORT:medium}
+  # Public demo: visitor sessions and a button that breaks the demo shop. Never on a real platform.
+  demo:
+    enabled: ${DEMO_MODE:false}
+    chaos-url: ${DEMO_CHAOS_URL:http://catalogue:8081/admin/chaos}
+  ingest:
+    max-batch-events: 500
+    max-body-bytes: 1048576
+    requests-per-second: 20
+    burst: 40

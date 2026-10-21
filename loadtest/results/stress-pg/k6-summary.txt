@@ -1,0 +1,40 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration{name:ingest}
+    ✓ 'p(95)<500' p(95)=10.35ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.01%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 12001   99.725202/s
+    checks_succeeded...: 100.00% 12001 out of 12001
+    checks_failed......: 0.00%   0 out of 12001
+
+    ✓ admin login
+    ✓ 202 accepted
+    ✓ all events stored
+
+    HTTP
+    http_req_duration..............: avg=8ms    med=7.8ms  p(95)=10.36ms p(99)=12.09ms max=67.6ms 
+      { expected_response:true }...: avg=7.99ms med=7.8ms  p(95)=10.36ms p(99)=12.07ms max=63.59ms
+      { name:ingest }..............: avg=7.96ms med=7.8ms  p(95)=10.35ms p(99)=11.96ms max=20.98ms
+    http_req_failed................: 0.01%  1 out of 6015
+    http_reqs......................: 6015   49.983092/s
+
+    EXECUTION
+    iteration_duration.............: avg=8.8ms  med=8.63ms p(95)=11.4ms  p(99)=12.92ms max=21.68ms
+    iterations.....................: 6000   49.858446/s
+    vus............................: 0      min=0         max=1 
+    vus_max........................: 20     min=20        max=20
+
+    NETWORK
+    data_received..................: 1.9 MB 16 kB/s
+    data_sent......................: 12 MB  97 kB/s
+
+
+

@@ -1,0 +1,45 @@
+@startuml seq-investigation
+!include _style.iuml
+autonumber
+
+actor "Développeur" as dev
+participant "Frontend" as web
+participant "IncidentController" as ctrl
+participant "TimelineService" as tl
+participant "IncidentService" as svc
+database "PostgreSQL" as db
+
+dev -> web : ouvre l'incident #42
+web -> ctrl : GET /api/incidents/42/timeline
+ctrl -> tl : build(incident, fenêtre = [début − 30 min, maintenant])
+tl -> db : déploiements du service dans la fenêtre
+tl -> db : mesures agrégées par minute
+tl -> db : logs ERROR du service dans la fenêtre
+tl -> db : IncidentEvents (détections, commentaires, statuts)
+tl --> web : timeline triée par date
+note right of web
+  Un déploiement proche est affiché
+  comme indice temporel, pas comme
+  cause prouvée.
+end note
+
+dev -> web : « Je prends en charge »
+web -> ctrl : POST /api/incidents/42/assign
+ctrl -> svc : assign(42, dev)
+svc -> db : responsable = dev, status = IN_PROGRESS\n+ IncidentEvent ASSIGNED (auteur, date)
+
+dev -> web : ajoute un commentaire
+web -> ctrl : POST /api/incidents/42/comments
+ctrl -> svc : comment(...)
+svc -> db : IncidentEvent COMMENTED
+
+dev -> web : « Résoudre »
+web -> ctrl : POST /api/incidents/42/resolve
+ctrl -> svc : resolve(42, dev)
+svc -> db : status = RESOLVED, resolvedAt\n+ IncidentEvent STATUS_CHANGED
+ctrl --> web : 200
+
+note over dev, db
+  Un Lecteur reçoit 403 sur assign, comments et resolve.
+end note
+@enduml

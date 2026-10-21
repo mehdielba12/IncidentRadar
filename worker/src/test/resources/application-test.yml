@@ -1,0 +1,7 @@
+incidentradar:
+  worker:
+    # Tests trigger evaluations themselves.
+    evaluation-interval-ms: 3600000
+    retention-cron: "-"
+  notifications:
+    poll-ms: 3600000

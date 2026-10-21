@@ -1,0 +1,36 @@
+@startuml seq-detection
+!include _style.iuml
+autonumber
+
+participant "Planificateur\n(@Scheduled, 10 s)" as sched
+participant "RuleEvaluator" as eval
+participant "IncidentService\n(common)" as inc
+database "PostgreSQL" as db
+
+sched -> eval : evaluateAll()
+eval -> db : SELECT règles actives × services actifs
+loop pour chaque (service, règle)
+  alt HIGH_ERROR_RATE / HIGH_LATENCY
+    eval -> db : COUNT(*), part de 5xx,\npercentile_cont(0.95) des durées\nsur la fenêtre (2 min)
+  else SILENT_SERVICE
+    eval -> db : MAX(timestamp) des heartbeats
+  end
+  eval -> eval : condition complète satisfaite ?\n(seuil ET au moins 20 requêtes)
+  opt condition satisfaite
+    eval -> inc : recordDetection(service, règle, valeurs)
+    inc -> db : SELECT incident ouvert\n(service, règle, status <> RESOLVED)\nFOR UPDATE
+    alt aucun incident ouvert
+      inc -> db : INSERT incident (OPEN)\n+ IncidentEvent DETECTED
+      note right
+        Index unique partiel :
+        (service_id, rule_id)
+        WHERE status <> 'RESOLVED'.
+        Deux workers ou un redémarrage
+        ne peuvent pas créer de doublon.
+      end note
+    else incident déjà ouvert
+      inc -> db : UPDATE lastDetectedAt, valeurs\n+ IncidentEvent DETECTED
+    end
+  end
+end
+@enduml

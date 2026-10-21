@@ -1,0 +1,33 @@
+@startuml seq-assistant-ia
+!include _style.iuml
+autonumber
+
+actor "Développeur" as dev
+participant "AnalysisController" as ctrl
+participant "IncidentAnalysisService" as ai
+participant "TimelineService" as tl
+participant "Claude\n(SDK Anthropic Java)" as llm
+database "PostgreSQL" as db
+
+dev -> ctrl : POST /api/incidents/42/analysis
+ctrl -> ai : analyze(42)
+ai -> db : dernière analyse < 60 s ? (sinon 429)
+ai -> tl : timeline (déploiements, métriques, logs, historique)
+tl --> ai : preuves, chacune avec un identifiant (D…, M…, L…, E…)
+ai -> ai : masquer secrets et données personnelles,\nencadrer chaque log dans <log> comme **donnée non fiable**\n(le texte ne peut pas fermer la balise)
+ai -> llm : consignes + preuves\nsortie structurée (schéma JSON) + fallback en cas de refus
+alt réponse valide
+  llm --> ai : { résumé, faits, hypothèses classées,\nvérifications, informations manquantes }
+  ai -> ai : retirer les identifiants inexistants (comptés),\nécarter les faits sans preuve valable
+  ai -> db : IncidentEvent AI_ANALYSIS (auteur, modèle, date)
+  ai --> ctrl : analyse (faits ≠ hypothèses)
+else clé absente, fournisseur indisponible, refus
+  ai --> ctrl : 503 « analyse indisponible »
+  note right
+    Rien n'est enregistré et la timeline
+    reste utilisable : l'IA est une aide,
+    jamais une dépendance.
+  end note
+end
+ctrl --> dev : affichage, chaque preuve citée renvoie\nà l'élément de la timeline
+@enduml

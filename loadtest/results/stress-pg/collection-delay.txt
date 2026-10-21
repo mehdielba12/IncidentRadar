@@ -1,0 +1,5 @@
+events stored | 58779
+delay p50 (ms) | 6
+delay p95 (ms) | 8
+delay p99 (ms) | 9
+delay max (ms) | 16

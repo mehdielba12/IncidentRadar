@@ -1,0 +1,49 @@
+{{- if .Values.demo.enabled }}
+{{- range $name, $port := dict "catalogue" 8081 "commandes" 8082 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels: {{- include "ir.labels" $ | nindent 4 }}
+spec:
+  selector: {{- include "ir.selector" (dict "root" $ "component" $name) | nindent 4 }}
+  ports: [{ name: http, port: {{ $port }} }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels: {{- include "ir.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "ir.selector" (dict "root" $ "component" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "ir.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $name }}
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: {{ include "ir.image" (dict "root" $ "component" $name) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          {{- include "ir.containerSecurity" $ | nindent 10 }}
+          env:
+            - { name: INCIDENTRADAR_URL, value: "http://{{ $.Release.Name }}-api:8080" }
+            - name: INCIDENTRADAR_KEY
+              valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" $ }}, key: {{ $name }}-key } }
+            - { name: APP_VERSION, value: {{ $.Chart.AppVersion | quote }} }
+            {{- if eq $name "commandes" }}
+            - { name: CATALOGUE_URL, value: "http://{{ $.Release.Name }}-catalogue:8081" }
+            - { name: DEMO_TRAFFIC, value: "true" }
+            {{- end }}
+          ports: [{ name: http, containerPort: {{ $port }} }]
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 384Mi }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+{{- end }}
+{{- end }}

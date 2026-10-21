@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: incidentradar-worker
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/incidentradar}
+    username: ${DATABASE_USER:incidentradar}
+    password: ${DATABASE_PASSWORD:}
+  flyway:
+    postgresql:
+      transactional-lock: false # see the API's application.yml (CREATE INDEX CONCURRENTLY migrations)
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mail:
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:25}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+
+# The web server only serves the actuator endpoints; keep this port private.
+server:
+  port: ${PORT:9091}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+incidentradar:
+  # Base URL of the web UI, used in notification links.
+  public-url: ${PUBLIC_URL:http://localhost:3000}
+  notifications:
+    # Generic JSON webhook (Slack- and Teams-compatible "text" field); empty disables it.
+    webhook-url: ${NOTIFY_WEBHOOK_URL:}
+    # When set, each webhook call is signed: X-IncidentRadar-Signature: sha256=<HMAC of the body>.
+    webhook-secret: ${NOTIFY_WEBHOOK_SECRET:}
+    # Comma-separated recipients; email also needs spring.mail.host (SMTP_HOST). Empty disables it.
+    email-to: ${NOTIFY_EMAIL_TO:}
+    email-from: ${NOTIFY_EMAIL_FROM:incidentradar@localhost}
+    # Organizations' own webhooks may not reach private addresses (SSRF); true only for a trusted, single-team instance.
+    allow-private-webhooks: ${ALLOW_PRIVATE_WEBHOOKS:false}
+  worker:
+    evaluation-interval-ms: 10000
+    retention: 7d
+    retention-cron: "0 30 3 * * *"
