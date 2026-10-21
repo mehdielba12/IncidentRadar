@@ -188,6 +188,10 @@ Applications send numbers about what they do as `metric` events (`{"type": "metr
 - **War room.** Each incident has a war room tab: a live chat for the people working on it (messages are pushed to every open browser through the event stream, from a PostgreSQL trigger), two roles (incident commander, communications lead), and the updates published on the public status page (investigating, identified, monitoring, resolved). The status page shows those updates under the incident, and its latest one as the incident's state. Roles and public updates are recorded in the incident history.
 - **Weekly reports.** Every Monday at 07:00 UTC the API builds last week's report for each organization: incidents (with the week before for comparison), median time to take charge and to resolve, incidents per day, most affected services and rules, longest incidents, service objectives, uptime checks, errors (new, regressions, most frequent), traffic and deployments. The assistant model writes the summary when configured (otherwise a summary is built from the figures). The report is stored once (the first API instance to insert it sends it) and emailed to the notification recipients, or to the administrators. The reports page shows each week, previews the last one, and lets administrators send it now or turn the emails off.
 
+## Custom dashboards
+
+Developers and administrators compose dashboards for the whole organization (`/dashboards`): a service's requests, error rate or p95 latency, a business metric against the day before, open incidents, uptime checks, a service objective and its error budget, or a Markdown note. Each widget is one, two or three columns wide; in edit mode they are reordered by drag and drop (or with the arrow buttons, from the keyboard). A dashboard stores only its layout: every widget reads the usual endpoints, so it never shows more than the reader may see. On a phone the widgets stack in one column.
+
 ## Audit log and API keys
 
 - **Audit log.** Every successful change (a POST, PUT, PATCH or DELETE answered below 400) is recorded: who (a user, or an API key and its name), what (the route and its path variables, never the request body), when, and from which address. Sign-in, ingestion and chat messages are left out. Administrators filter it by person, resource and period and export it as CSV. Entries are kept one year.
@@ -344,6 +348,9 @@ Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at
 | `GET` | `/api/api-keys` | admin | The organization's API keys (never their secret) |
 | `POST` | `/api/api-keys` | admin | New key (name, `READ` or `WRITE`, optional expiry in days); the key is returned once |
 | `DELETE` | `/api/api-keys/{id}` | admin | Revoke a key |
+| `GET` | `/api/dashboards`, `/api/dashboards/{id}` | user | Custom dashboards, and one with its widgets |
+| `POST`, `PUT` | `/api/dashboards`, `/api/dashboards/{id}` | developer, admin | Create or change a dashboard (name, up to 24 widgets) |
+| `DELETE` | `/api/dashboards/{id}` | developer, admin | Delete a dashboard |
 
 ## Design notes
 
@@ -376,5 +383,7 @@ Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at
 | Beyond | Notifications (webhook, email), cross-service correlation, statistical anomaly detection, Helm chart tested on kind, CodeQL + Trivy | ✅ |
 | Beyond | Service map from request ids, incident replay, SLOs and burn-rate alerts with 35-day rollups, automatic post-mortems, public demo mode | ✅ |
 | Beyond | Organizations with sign-up and isolation tests, SSO (OpenID Connect), OpenTelemetry ingestion, French/English interface with dark mode, command palette and onboarding | ✅ |
+| Beyond | Silences, on call and escalation, traces, runbooks, public status page, Slack actions, uptime checks, error tracking, custom rules, assistant chat, weekly reports, war room, business metrics | ✅ |
+| Beyond | Audit log, API keys for scripts and CI, custom dashboards | ✅ |
 
 Specification: [cahier des charges v1.0](docs/cahier-des-charges-v1.0.pdf), [addendum v1.1](docs/addendum-v1.1.md) (stack) and [addendum v1.2](docs/addendum-v1.2.md) (additions beyond the MVP). Diagram sources: [docs/architecture/diagrams](docs/architecture/diagrams).

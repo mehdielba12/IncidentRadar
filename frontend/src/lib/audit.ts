@@ -40,6 +40,9 @@ const ACTIONS: Record<string, MessageKey> = {
   "PUT /api/business-metrics/{serviceId}/{name}": "audit.a.metricDefine",
   "POST /api/api-keys": "audit.a.apiKeyCreate",
   "DELETE /api/api-keys/{id}": "audit.a.apiKeyRevoke",
+  "POST /api/dashboards": "audit.a.boardCreate",
+  "PUT /api/dashboards/{id}": "audit.a.boardUpdate",
+  "DELETE /api/dashboards/{id}": "audit.a.boardDelete",
   "PATCH /api/auth/me": "audit.a.profile",
   "POST /api/auth/password": "audit.a.password",
 };
