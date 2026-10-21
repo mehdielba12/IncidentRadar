@@ -28,6 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/services", label: "nav.services", icon: "services", role: "ADMIN" },
   { to: "/users", label: "nav.users", icon: "users", role: "ADMIN" },
   { to: "/organization", label: "nav.organization", icon: "organization", role: "ADMIN" },
+  { to: "/audit", label: "nav.audit", icon: "audit", role: "ADMIN" },
 ];
 
 /** Not in the sidebar (reached from the user's name), but in the command palette. */
