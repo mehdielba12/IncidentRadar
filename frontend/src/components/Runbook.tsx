@@ -35,7 +35,7 @@ export default function Runbook({ detail, canAct }: { detail: IncidentDetail; ca
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["timeline", incident.id] }),
   });
 
-  const rule = rules.data?.find((r) => r.type === incident.ruleType);
+  const rule = rules.data?.find((r) => r.id === incident.ruleId);
   if (!rule) return null;
   const steps = runbookSteps(rule.runbook);
   if (steps.length === 0) {

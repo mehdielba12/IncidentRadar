@@ -9,6 +9,7 @@ import { formatCount } from "../lib/format";
 import { formatThreshold, ruleName, severityLabel } from "../lib/incident";
 import { toast } from "../lib/toast";
 import { runbookSteps } from "../components/Runbook";
+import CustomRules from "../components/CustomRules";
 
 /** The threshold is edited in the unit the user thinks in (%, ms, s) and stored in the API's unit. */
 const UNIT: Record<RuleType, { label: () => string; toInput: (v: number) => number; fromInput: (v: number) => number }> = {
@@ -18,6 +19,7 @@ const UNIT: Record<RuleType, { label: () => string; toInput: (v: number) => numb
   ANOMALY: { label: () => t("unit.stddev"), toInput: (v) => v, fromInput: (v) => v },
   SLO_BURN: { label: () => t("unit.budget"), toInput: (v) => v, fromInput: (v) => v },
   UPTIME: { label: () => t("unit.failuresShort"), toInput: (v) => v, fromInput: (v) => Math.round(v) },
+  CUSTOM: { label: () => "", toInput: (v) => v, fromInput: (v) => v },
 };
 
 export default function RulesPage() {
@@ -35,10 +37,13 @@ export default function RulesPage() {
       {rules.isError && <div className="error-box">{rules.error.message}</div>}
       {rules.isPending && <SkeletonCards count={4} height={170} />}
       <div className="grid charts-grid">
-        {rules.data?.map((rule) =>
-          user?.role === "ADMIN" ? <RuleEditor key={rule.id} rule={rule} /> : <RuleView key={rule.id} rule={rule} />,
-        )}
+        {rules.data
+          ?.filter((rule) => rule.type !== "CUSTOM")
+          .map((rule) =>
+            user?.role === "ADMIN" ? <RuleEditor key={rule.id} rule={rule} /> : <RuleView key={rule.id} rule={rule} />,
+          )}
       </div>
+      {rules.data && <CustomRules rules={rules.data.filter((r) => r.type === "CUSTOM")} canEdit={user?.role === "ADMIN"} />}
     </>
   );
 }

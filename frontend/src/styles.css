@@ -827,3 +827,5 @@ input[aria-invalid="true"] { border-color: var(--bad); }
   .error-bars { display: none; }
 }
 .placeholder-chip { display: inline-block; padding: 0 5px; margin: 0 1px; border-radius: 4px; background: var(--neutral-bg); color: var(--neutral-ink); font: 600 0.8em ui-monospace, SFMono-Regular, Menlo, monospace; vertical-align: 0.08em; }
+.custom-summary { font-size: 14px; }
+.custom-rule h3 { font-size: 16px; }

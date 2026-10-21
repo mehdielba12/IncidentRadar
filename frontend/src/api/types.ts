@@ -149,7 +149,8 @@ export interface LogPage {
   total: number;
 }
 
-export type RuleType = "HIGH_ERROR_RATE" | "HIGH_LATENCY" | "SILENT_SERVICE" | "ANOMALY" | "SLO_BURN" | "UPTIME";
+export type RuleType = "HIGH_ERROR_RATE" | "HIGH_LATENCY" | "SILENT_SERVICE" | "ANOMALY" | "SLO_BURN" | "UPTIME" | "CUSTOM";
+export type CustomKind = "LOG_PATTERN" | "ROUTE_LATENCY" | "ROUTE_ERROR_RATE" | "NEW_ERROR";
 export type Severity = "CRITICAL" | "WARNING";
 export type IncidentStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
 
@@ -166,6 +167,14 @@ export interface AlertRule {
   /** one step per line */
   runbook: string;
   updatedAt: string;
+  /** custom rules only */
+  customKind?: CustomKind | null;
+  /** custom rules: the service watched, null for all */
+  serviceId?: number | null;
+  /** LOG_PATTERN: text searched; ROUTE_*: the route; NEW_ERROR: optional text of the error title */
+  pattern?: string | null;
+  /** LOG_PATTERN: WARN (and ERROR), ERROR, or null for every level */
+  logLevel?: "WARN" | "ERROR" | null;
 }
 
 export interface Incident {
@@ -177,6 +186,7 @@ export interface Incident {
   serviceName: string;
   ruleType: RuleType;
   ruleName: string;
+  ruleId: number;
   firstDetectedAt: string;
   lastDetectedAt: string;
   detectionCount: number;

@@ -11,7 +11,7 @@ import { t } from "../i18n";
 import { pollInterval } from "../lib/live";
 import { formatAgo } from "../lib/format";
 import { useNow } from "../lib/hooks";
-import { describeTrigger, incidentTitle, isOpen, ruleName, severityLabel, statusLabel } from "../lib/incident";
+import { describeTrigger, incidentTitle, isOpen, ruleLabel, severityLabel, statusLabel } from "../lib/incident";
 
 const FILTERS = [
   { id: "true", label: "incidents.filter.open" },
@@ -213,7 +213,7 @@ function IncidentCard({
         <div>
           <div className="name">{incidentTitle(incident)}</div>
           <div className="meta">
-            #{incident.id} · {incident.serviceName} · {t("incidents.rule", { rule: ruleName(incident.ruleType) })}
+            #{incident.id} · {incident.serviceName} · {t("incidents.rule", { rule: ruleLabel(incident) })}
           </div>
         </div>
         <div className="row" style={{ justifyContent: "flex-end" }}>

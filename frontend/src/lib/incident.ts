@@ -16,7 +16,14 @@ export function ruleName(type: RuleType): string {
 }
 
 /** The incident's title in the interface language, rebuilt from its rule and service. */
-export function incidentTitle(incident: Pick<Incident, "ruleType" | "serviceName">): string {
+export function incidentTitle(
+  incident: Pick<Incident, "ruleType" | "serviceName"> & { ruleName?: string; title?: string },
+): string {
+  if (incident.ruleType === "CUSTOM") {
+    // A custom rule's name is the team's own text: the stored title has it when the rule name is not at hand.
+    if (!incident.ruleName && incident.title) return incident.title;
+    return t("ruleTitle.CUSTOM", { rule: incident.ruleName ?? ruleName("CUSTOM"), service: incident.serviceName });
+  }
   return t(`ruleTitle.${incident.ruleType}` as const, { service: incident.serviceName });
 }
 
@@ -35,6 +42,8 @@ export function formatThreshold(type: RuleType, threshold: number): string {
       return `× ${formatCount(threshold)}`;
     case "UPTIME":
       return t("unit.failures", { count: threshold });
+    case "CUSTOM":
+      return formatCount(threshold);
   }
 }
 
@@ -79,6 +88,8 @@ export function describeTrigger(type: RuleType, values: Record<string, number | 
         threshold: rate("threshold"),
       });
     }
+    case "CUSTOM":
+      return describeCustomTrigger(values, num);
     case "UPTIME":
       return t("trigger.UPTIME", {
         checks: String(values.checks ?? "?"),
@@ -96,4 +107,41 @@ export function formatObjective(objective: number | null): string {
 
 export function isOpen(incident: Pick<Incident, "status">): boolean {
   return incident.status !== "RESOLVED";
+}
+
+/** The rule's label: its own name for a custom rule, the type's name otherwise. */
+export function ruleLabel(incident: Pick<Incident, "ruleType" | "ruleName">): string {
+  return incident.ruleType === "CUSTOM" ? incident.ruleName : ruleName(incident.ruleType);
+}
+
+function describeCustomTrigger(values: Record<string, unknown>, num: (key: string) => number | null): string {
+  switch (values.kind) {
+    case "LOG_PATTERN":
+      return t("trigger.CUSTOM.LOG_PATTERN", {
+        count: num("matches") ?? 0,
+        pattern: String(values.pattern ?? ""),
+        last: String(values.lastMessage ?? ""),
+      });
+    case "ROUTE_LATENCY":
+      return t("trigger.CUSTOM.ROUTE_LATENCY", {
+        route: String(values.route ?? ""),
+        p95: formatMs(num("p95Ms")),
+        threshold: formatMs(num("thresholdMs")),
+        requests: formatCount(num("requests") ?? 0),
+      });
+    case "ROUTE_ERROR_RATE":
+      return t("trigger.CUSTOM.ROUTE_ERROR_RATE", {
+        route: String(values.route ?? ""),
+        rate: formatPercent(num("errorRate")),
+        threshold: formatPercent(num("threshold")),
+        requests: formatCount(num("requests") ?? 0),
+      });
+    case "NEW_ERROR":
+      return t(num("regression") ? "trigger.CUSTOM.REGRESSION" : "trigger.CUSTOM.NEW_ERROR", {
+        count: num("newErrors") ?? 0,
+        title: String(values.title ?? ""),
+      });
+    default:
+      return "";
+  }
 }

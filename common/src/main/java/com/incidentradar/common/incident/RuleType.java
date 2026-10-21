@@ -21,5 +21,7 @@ public enum RuleType {
      * An uptime check of the service failed this many times in a row (threshold = consecutive failures): the
      * site does not answer, or answers wrong, to a request made from outside like a visitor's.
      */
-    UPTIME
+    UPTIME,
+    /** A rule written by the organization ({@link CustomKind}): log pattern, route latency or errors, new error. */
+    CUSTOM
 }

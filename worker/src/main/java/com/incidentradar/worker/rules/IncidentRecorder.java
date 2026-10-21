@@ -135,6 +135,7 @@ public class IncidentRecorder {
             case ANOMALY -> "Comportement inhabituel sur " + serviceName;
             case SLO_BURN -> "Budget d'erreurs consommé trop vite sur " + serviceName;
             case UPTIME -> serviceName + " ne répond plus aux vérifications externes";
+            case CUSTOM -> rule.getName() + " sur " + serviceName;
         };
     }
 }

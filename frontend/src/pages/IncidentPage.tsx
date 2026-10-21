@@ -15,7 +15,7 @@ import { pollInterval } from "../lib/live";
 import { formatAgo, formatCount, formatDateTime, formatMs, formatPercent } from "../lib/format";
 import { ERROR_RATE_THRESHOLD, P95_THRESHOLD_MS } from "../lib/health";
 import { useNow } from "../lib/hooks";
-import { describeTrigger, incidentTitle, isOpen, ruleName, severityLabel, statusLabel } from "../lib/incident";
+import { describeTrigger, incidentTitle, isOpen, ruleLabel, severityLabel, statusLabel } from "../lib/incident";
 import { buildTimeline, type TimelineItemKind } from "../lib/timeline";
 import { toast } from "../lib/toast";
 
@@ -70,7 +70,7 @@ export default function IncidentPage() {
             {t("incident.meta", {
               id: incident.id,
               service: incident.serviceName,
-              rule: ruleName(incident.ruleType),
+              rule: ruleLabel(incident),
               ago: formatAgo(incident.firstDetectedAt, now),
             })}
             {incident.assigneeName && t("incident.metaAssignee", { name: incident.assigneeName })}

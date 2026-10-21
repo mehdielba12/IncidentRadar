@@ -52,7 +52,7 @@ public abstract class IntegrationTest {
                 "TRUNCATE demo_runs, slos, request_minutes, rate_limit_buckets, notification_outbox, incident_events, incidents, users, services, ingestion_keys, log_events,"
                         + " request_metrics, heartbeats, deployments RESTART IDENTITY CASCADE");
         // Organizations created by sign-up tests; the default one (migration V11) stays.
-        jdbc.execute("DELETE FROM alert_rules WHERE organization_id <> 1");
+        jdbc.execute("DELETE FROM alert_rules WHERE organization_id <> 1 OR type = 'CUSTOM'");
         jdbc.execute("DELETE FROM organizations WHERE id <> 1");
         jdbc.execute(
                 "UPDATE organizations SET name = 'IncidentRadar', webhook_url = NULL, webhook_secret = NULL, notify_emails = NULL,"
