@@ -29,6 +29,8 @@ const TracesPage = lazy(() => import("./pages/TracesPage"));
 const TracePage = lazy(() => import("./pages/TracePage"));
 const StatusPage = lazy(() => import("./pages/StatusPage"));
 const UptimePage = lazy(() => import("./pages/UptimePage"));
+const ErrorsPage = lazy(() => import("./pages/ErrorsPage"));
+const ErrorPage = lazy(() => import("./pages/ErrorPage"));
 const UptimeCheckPage = lazy(() => import("./pages/UptimeCheckPage"));
 
 /** Hides a route from roles that may not use it. The API enforces the same rule. */
@@ -73,6 +75,8 @@ export default function App() {
         <Route path="traces/:requestId" element={<TracePage />} />
         <Route path="silences" element={<SilencesPage />} />
         <Route path="uptime" element={<UptimePage />} />
+        <Route path="errors" element={<ErrorsPage />} />
+        <Route path="errors/:id" element={<ErrorPage />} />
         <Route path="uptime/:id" element={<UptimeCheckPage />} />
         <Route path="oncall" element={<OnCallPage />} />
         <Route

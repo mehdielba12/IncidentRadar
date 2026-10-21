@@ -431,6 +431,11 @@ function LogDetail({
             {t("logs.viewTrace")}
           </Link>
         )}
+        {log.errorGroupId && (
+          <Link className="btn" to={`/errors/${log.errorGroupId}`}>
+            {t("logs.viewError")}
+          </Link>
+        )}
       </div>
       {context && (
         <div className="log-context">

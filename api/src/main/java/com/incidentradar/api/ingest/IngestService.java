@@ -27,6 +27,18 @@ public class IngestService {
     static final Duration MAX_AGE = Duration.ofDays(7); // older events would be purged anyway
     static final Duration MAX_CLOCK_SKEW = Duration.ofMinutes(5);
     private static final Set<String> LEVELS = Set.of("TRACE", "DEBUG", "INFO", "WARN", "ERROR");
+    /** Longer exception details are cut, not rejected: the start of a stack trace is what matters. */
+    static final int MAX_EXCEPTION_TYPE = 200;
+
+    static final int MAX_STACK_TRACE = 16_000;
+
+    static String clip(String value, int max) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String v = value.strip();
+        return v.length() <= max ? v : v.substring(0, max);
+    }
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
@@ -68,11 +80,17 @@ public class IngestService {
 
         int stored = 0;
         stored += insert(
-                "INSERT INTO log_events (service_id, event_id, ts, level, message, request_id) VALUES (?, ?, ?, ?, ?, ?)"
-                        + " ON CONFLICT (service_id, event_id) DO NOTHING",
+                "INSERT INTO log_events (service_id, event_id, ts, level, message, request_id, exception_type, stack_trace)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (service_id, event_id) DO NOTHING",
                 serviceId,
                 logs,
-                e -> new Object[] {e.level().toUpperCase(Locale.ROOT), e.message(), e.requestId()});
+                e -> new Object[] {
+                    e.level().toUpperCase(Locale.ROOT),
+                    e.message(),
+                    e.requestId(),
+                    clip(e.exceptionType(), MAX_EXCEPTION_TYPE),
+                    clip(e.stackTrace(), MAX_STACK_TRACE)
+                });
         stored += insert(
                 "INSERT INTO request_metrics (service_id, event_id, ts, route, http_status, duration_ms, request_id)"
                         + " VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (service_id, event_id) DO NOTHING",

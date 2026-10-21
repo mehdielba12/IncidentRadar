@@ -136,6 +136,10 @@ export interface LogEntry {
   message: string;
   requestId: string | null;
   receivedAt: string;
+  /** class of the exception the log reports, if sent */
+  exceptionType?: string | null;
+  /** the error group it belongs to (ERROR logs, once grouped by the worker) */
+  errorGroupId?: number | null;
 }
 
 export interface LogPage {
@@ -557,4 +561,37 @@ export interface UptimeHistory {
   bucketMinutes: number;
   buckets: { time: string; checks: number; failures: number; averageLatencyMs: number | null; maxLatencyMs: number | null }[];
   failures: UptimePoint[];
+}
+
+export type ErrorStatus = "UNRESOLVED" | "RESOLVED" | "IGNORED";
+
+/** ERROR logs that are the same problem, grouped by the worker. */
+export interface ErrorGroup {
+  id: number;
+  serviceId: number;
+  serviceName: string;
+  title: string;
+  exceptionType: string | null;
+  /** application frame the error comes from */
+  culprit: string | null;
+  status: ErrorStatus;
+  occurrences: number;
+  firstSeen: string;
+  lastSeen: string;
+  firstVersion: string | null;
+  lastVersion: string | null;
+  regressedAt: string | null;
+  resolvedAt: string | null;
+  /** occurrences per hour, last 24 hours, oldest first */
+  lastDay: number[];
+}
+
+export interface ErrorDetail {
+  group: ErrorGroup;
+  sampleMessage: string;
+  stackTrace: string | null;
+  perHour: { time: string; count: number }[];
+  occurrences: { logId: number; time: string; message: string; requestId: string | null }[];
+  occurrences24h: number;
+  occurrences7d: number;
 }

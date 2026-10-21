@@ -17,11 +17,22 @@ final class Event {
     }
 
     static Event log(Instant at, String level, String message, String requestId) {
+        return log(at, level, message, requestId, null, null);
+    }
+
+    static Event log(
+            Instant at, String level, String message, String requestId, String exceptionType, String stackTrace) {
         var e = new Event("log", at);
         e.fields.put("level", level);
         e.fields.put("message", message);
         if (requestId != null) {
             e.fields.put("requestId", requestId);
+        }
+        if (exceptionType != null) {
+            e.fields.put("exceptionType", exceptionType);
+        }
+        if (stackTrace != null) {
+            e.fields.put("stackTrace", stackTrace);
         }
         return e;
     }

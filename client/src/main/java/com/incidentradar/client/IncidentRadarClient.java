@@ -87,6 +87,20 @@ public final class IncidentRadarClient implements AutoCloseable {
     }
 
     /**
+     * Records one log line with the exception it reports: its class and stack trace let IncidentRadar group the
+     * occurrences of the same error.
+     */
+    public void log(String level, String message, String requestId, String exceptionType, String stackTrace) {
+        enqueue(Event.log(
+                clock.instant(),
+                level,
+                truncate(message, 8192),
+                requestId,
+                exceptionType == null ? null : truncate(exceptionType, 200),
+                stackTrace == null ? null : truncate(stackTrace, 16_000)));
+    }
+
+    /**
      * Records one handled HTTP request. {@code route} must be the normalised route
      * ({@code /api/orders/{id}}), never the raw path, to keep cardinality low and ids out of the data.
      */

@@ -117,7 +117,9 @@ final class OtlpMapper {
                 null,
                 null,
                 null,
-                null);
+                null,
+                attribute(l.attributes(), "exception.type"),
+                attribute(l.attributes(), "exception.stacktrace"));
     }
 
     /** OTLP severity numbers: 1-4 trace, 5-8 debug, 9-12 info, 13-16 warn, 17-24 error and fatal. */
@@ -138,6 +140,11 @@ final class OtlpMapper {
     /** {@code service.version} of the exporting process, if it says. */
     static String version(Map<String, Object> resource) {
         return resource.get("service.version") instanceof String v && !v.isBlank() && v.length() <= 100 ? v : null;
+    }
+
+    /** A text attribute (exception.type, exception.stacktrace…), or null. */
+    static String attribute(Map<String, Object> attributes, String key) {
+        return attributes != null && attributes.get(key) instanceof String v && !v.isBlank() ? v : null;
     }
 
     private static String requestId(String traceId) {

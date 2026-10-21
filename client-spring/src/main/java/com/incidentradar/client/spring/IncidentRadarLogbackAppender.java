@@ -3,6 +3,7 @@ package com.incidentradar.client.spring;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.AppenderBase;
 import com.incidentradar.client.IncidentRadarClient;
 
@@ -26,11 +27,18 @@ public class IncidentRadarLogbackAppender extends AppenderBase<ILoggingEvent> {
             return;
         }
         String message = event.getFormattedMessage();
+        String requestId = event.getMDCPropertyMap().get(RequestMetricsFilter.MDC_KEY);
         IThrowableProxy error = event.getThrowableProxy();
-        if (error != null) {
-            message += " | " + error.getClassName() + ": " + error.getMessage();
+        if (error == null) {
+            client.log(event.getLevel().toString(), message, requestId);
+            return;
         }
+        message += " | " + error.getClassName() + ": " + error.getMessage();
         client.log(
-                event.getLevel().toString(), message, event.getMDCPropertyMap().get(RequestMetricsFilter.MDC_KEY));
+                event.getLevel().toString(),
+                message,
+                requestId,
+                error.getClassName(),
+                ThrowableProxyUtil.asString(error));
     }
 }

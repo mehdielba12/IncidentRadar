@@ -22,7 +22,7 @@ public class LogQueryService {
 
     private static final String SELECT = """
             SELECT l.id, l.service_id, s.name AS service_name, l.event_id, l.ts, l.level, l.message,
-                   l.request_id, l.received_at
+                   l.request_id, l.received_at, l.exception_type, l.error_group_id
             FROM log_events l JOIN services s ON s.id = l.service_id
             """;
 
@@ -147,6 +147,8 @@ public class LogQueryService {
                 rs.getString("level"),
                 rs.getString("message"),
                 rs.getString("request_id"),
-                rs.getTimestamp("received_at").toInstant());
+                rs.getTimestamp("received_at").toInstant(),
+                rs.getString("exception_type"),
+                (Long) rs.getObject("error_group_id"));
     }
 }

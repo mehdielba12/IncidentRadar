@@ -15,7 +15,8 @@ public final class IngestDtos {
      * One event. {@code type} selects which fields are used:
      *
      * <ul>
-     *   <li>{@code log}: level, message, requestId (optional)
+     *   <li>{@code log}: level, message, requestId (optional), exceptionType and stackTrace (optional: an
+     *       exception's class and its stack trace, used to group errors)
      *   <li>{@code request}: route (normalised, e.g. {@code /api/orders/{id}}), status, durationMs, requestId
      *       (optional; the same id measured by two services reveals that one calls the other)
      *   <li>{@code heartbeat}: no extra field
@@ -33,7 +34,39 @@ public final class IngestDtos {
             Integer status,
             Integer durationMs,
             String version,
-            String description) {}
+            String description,
+            String exceptionType,
+            String stackTrace) {
+
+        /** Without exception details. */
+        public IngestEvent(
+                String type,
+                UUID eventId,
+                Instant timestamp,
+                String level,
+                String message,
+                String requestId,
+                String route,
+                Integer status,
+                Integer durationMs,
+                String version,
+                String description) {
+            this(
+                    type,
+                    eventId,
+                    timestamp,
+                    level,
+                    message,
+                    requestId,
+                    route,
+                    status,
+                    durationMs,
+                    version,
+                    description,
+                    null,
+                    null);
+        }
+    }
 
     public record Rejection(int index, String reason) {}
 
