@@ -1,5 +1,7 @@
 package com.incidentradar.api.config;
 
+import com.incidentradar.api.apikey.ApiKeyFilter;
+import com.incidentradar.api.apikey.ApiKeyService;
 import com.incidentradar.api.auth.SessionCookie;
 import com.incidentradar.api.auth.TokenVersionAuthenticationConverter;
 import com.incidentradar.api.ingest.IngestProperties;
@@ -28,6 +30,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
@@ -65,9 +68,15 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, TokenVersionAuthenticationConverter tokenConverter, SessionCookie sessionCookie)
+            HttpSecurity http,
+            TokenVersionAuthenticationConverter tokenConverter,
+            SessionCookie sessionCookie,
+            ApiKeyService apiKeys,
+            RateLimiter rateLimiter)
             throws Exception {
         return http
+                // API keys (irk_…) for scripts and CI; JWTs for people.
+                .addFilterBefore(new ApiKeyFilter(apiKeys, rateLimiter), BearerTokenAuthenticationFilter.class)
                 // Stateless. The browser's session cookie is protected against CSRF by SameSite=Strict
                 // and a required custom header (see SessionCookie); Spring's CSRF tokens are not needed.
                 .csrf(AbstractHttpConfigurer::disable)

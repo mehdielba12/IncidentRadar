@@ -188,6 +188,11 @@ Applications send numbers about what they do as `metric` events (`{"type": "metr
 - **War room.** Each incident has a war room tab: a live chat for the people working on it (messages are pushed to every open browser through the event stream, from a PostgreSQL trigger), two roles (incident commander, communications lead), and the updates published on the public status page (investigating, identified, monitoring, resolved). The status page shows those updates under the incident, and its latest one as the incident's state. Roles and public updates are recorded in the incident history.
 - **Weekly reports.** Every Monday at 07:00 UTC the API builds last week's report for each organization: incidents (with the week before for comparison), median time to take charge and to resolve, incidents per day, most affected services and rules, longest incidents, service objectives, uptime checks, errors (new, regressions, most frequent), traffic and deployments. The assistant model writes the summary when configured (otherwise a summary is built from the figures). The report is stored once (the first API instance to insert it sends it) and emailed to the notification recipients, or to the administrators. The reports page shows each week, previews the last one, and lets administrators send it now or turn the emails off.
 
+## Audit log and API keys
+
+- **Audit log.** Every successful change (a POST, PUT, PATCH or DELETE answered below 400) is recorded: who (a user, or an API key and its name), what (the route and its path variables, never the request body), when, and from which address. Sign-in, ingestion and chat messages are left out. Administrators filter it by person, resource and period and export it as CSV. Entries are kept one year.
+- **API keys.** Administrators create keys for scripts and CI (`Authorization: Bearer irk_…`), e.g. to schedule a silence before each deployment. A key is shown once and stored as a SHA-256 hash; it acts as its creator with read (viewer) or read-write (developer) rights, never administration, and stops working when it is revoked, expires, or its creator is deactivated. Each key may make 120 requests a minute. Every change made with a key is in the audit log under the key's name.
+
 ## Public demo mode
 
 For a showcase instance only (`DEMO_MODE=true`, off by default; `demo.publicMode` in the Helm chart, `publicDemo` in the Bicep template). The login page gets **Essayer la démo**: a read-only session on a visitor account with a random password nobody knows. A bar then offers three failures of the demo catalogue: 40 % of errors, +1.5 s of latency, or +250 ms that only the statistical rule notices.
@@ -258,7 +263,7 @@ CI (GitHub Actions) runs the Java tests, the frontend checks, the Playwright sui
 
 ## API
 
-Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at `/api/docs/openapi.json`). The browser session is an HttpOnly cookie; API clients send `Authorization: Bearer <token>`; applications send `X-Ingestion-Key`. User and application credentials are never interchangeable. Errors use the RFC 9457 `application/problem+json` format.
+Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at `/api/docs/openapi.json`). The browser session is an HttpOnly cookie; API clients send `Authorization: Bearer <token>` (a JWT or an `irk_` API key); applications send `X-Ingestion-Key`. User and application credentials are never interchangeable. Errors use the RFC 9457 `application/problem+json` format.
 
 | Method | Path | Access | Description |
 |--------|------|--------|-------------|
@@ -335,6 +340,10 @@ Interactive documentation: **Swagger UI at `/api/docs`** (OpenAPI description at
 | `GET` | `/api/business-metrics` | user | Business metrics with their last hour against the day before |
 | `GET` | `/api/business-metrics/{serviceId}/{name}` | user | One metric over 24 h or 7 days, with the period before |
 | `PUT` | `/api/business-metrics/{serviceId}/{name}` | developer, admin | Display name, unit, counter or gauge |
+| `GET` | `/api/audit` | admin | Audit log, filtered by `actor`, `resource`, `from`, `to`, paged |
+| `GET` | `/api/api-keys` | admin | The organization's API keys (never their secret) |
+| `POST` | `/api/api-keys` | admin | New key (name, `READ` or `WRITE`, optional expiry in days); the key is returned once |
+| `DELETE` | `/api/api-keys/{id}` | admin | Revoke a key |
 
 ## Design notes
 

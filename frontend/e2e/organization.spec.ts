@@ -4,7 +4,7 @@ import { runId } from "./helpers";
 test.describe("organizations", () => {
   test.use({ storageState: { cookies: [], origins: [] } }); // start logged out
 
-  test("a team signs up, gets its own empty space, and configures it", async ({ page }) => {
+  test("a team signs up, gets its own empty space, and configures it", async ({ page, request }) => {
     const id = runId();
     await page.goto("/");
     await page.getByRole("button", { name: "Créer une organisation" }).click();
@@ -34,5 +34,20 @@ test.describe("organizations", () => {
     await expect(page.getByText("Enregistré.").first()).toBeVisible();
     await page.reload();
     await expect(page.getByLabel(/Webhook/)).toHaveValue("https://hooks.example.com/e2e");
+
+    // An API key for its CI: shown once, usable, revocable, and every step is in the audit log.
+    await page.getByLabel("Nom de la clé").fill("CI E2E");
+    await page.getByRole("button", { name: "Créer une clé" }).click();
+    const key = (await page.locator(".notice code").textContent()) ?? "";
+    expect(key).toMatch(/^irk_/);
+    const headers = { Authorization: `Bearer ${key}` };
+    expect((await request.get("/api/incidents", { headers })).status()).toBe(200);
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Révoquer" }).click();
+    await expect(page.getByText("Révoquée", { exact: true })).toBeVisible();
+    expect((await request.get("/api/incidents", { headers })).status()).toBe(401);
+    await page.getByRole("link", { name: "Journal d'audit" }).click();
+    await expect(page.getByText("Clé API créée")).toBeVisible();
+    await expect(page.getByText("Clé API révoquée")).toBeVisible();
   });
 });

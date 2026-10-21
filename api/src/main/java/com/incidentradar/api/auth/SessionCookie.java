@@ -64,7 +64,8 @@ public class SessionCookie implements BearerTokenResolver {
     public String resolve(HttpServletRequest request) {
         String fromHeader = headerResolver.resolve(request);
         if (fromHeader != null) {
-            return fromHeader;
+            // An API key (irk_…) is not a JWT: ApiKeyFilter has authenticated the request already.
+            return fromHeader.startsWith("irk_") ? null : fromHeader;
         }
         if (SESSION_START_PATHS.contains(request.getRequestURI())) {
             return null;

@@ -726,3 +726,22 @@ export interface AuditPage {
   size: number;
   actors: { kind: "USER" | "API_KEY"; id: number | null; name: string }[];
 }
+
+/** An API key for scripts and CI; its secret is never returned after creation. */
+export interface ApiKey {
+  id: number;
+  name: string;
+  prefix: string;
+  scope: "READ" | "WRITE";
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface CreatedApiKey {
+  apiKey: ApiKey;
+  /** shown once */
+  key: string;
+}

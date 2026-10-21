@@ -25,6 +25,7 @@ const PAGES = [
   "/services",
   "/users",
   "/organization",
+  "/audit",
   "/profile",
 ];
 
