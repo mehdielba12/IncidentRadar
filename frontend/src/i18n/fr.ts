@@ -1147,8 +1147,28 @@ export const fr = {
   "audit.a.reportSend": "Rapport hebdomadaire envoyé",
   "audit.a.reportSettings": "Envoi du rapport hebdomadaire modifié",
   "audit.a.metricDefine": "Métrique métier modifiée",
+  "audit.a.apiKeyCreate": "Clé API créée",
+  "audit.a.apiKeyRevoke": "Clé API révoquée",
   "audit.a.profile": "Profil modifié",
   "audit.a.password": "Mot de passe changé",
+  // --- API keys ---
+  "apikeys.title": "Clés API",
+  "apikeys.text": "Pour vos scripts et votre CI (par exemple, un silence avant chaque déploiement). Une clé agit en votre nom avec des droits de lecture, ou de développeur, jamais d'administration. Chaque appel est inscrit au journal d'audit.",
+  "apikeys.name": "Nom de la clé",
+  "apikeys.scope": "Droits",
+  "apikeys.scope.READ": "Lecture",
+  "apikeys.scope.WRITE": "Lecture et écriture",
+  "apikeys.expires": "Expiration",
+  "apikeys.never": "Jamais",
+  "apikeys.create": "Créer une clé",
+  "apikeys.copyNow": "Copiez cette clé maintenant : elle ne sera plus affichée.",
+  "apikeys.lastUsed": "Dernière utilisation",
+  "apikeys.createdBy": "créée par {name} le {date}",
+  "apikeys.expiresOn": "expire le {date}",
+  "apikeys.revoke": "Révoquer",
+  "apikeys.revokeConfirm": "Révoquer la clé « {name} » ? Les scripts qui l'utilisent cesseront de fonctionner.",
+  "apikeys.revoked": "Clé révoquée.",
+  "apikeys.revokedBadge": "Révoquée",
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof fr;

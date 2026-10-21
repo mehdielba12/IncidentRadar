@@ -1,5 +1,7 @@
 package com.incidentradar.api.audit;
 
+import com.incidentradar.api.apikey.ApiKeyFilter;
+import com.incidentradar.api.apikey.ApiKeyService;
 import com.incidentradar.api.auth.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -63,6 +65,7 @@ public class AuditInterceptor implements HandlerInterceptor {
         if (authentication == null || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
             return;
         }
+        var key = (ApiKeyService.KeyPrincipal) request.getAttribute(ApiKeyFilter.ATTRIBUTE);
         @SuppressWarnings("unchecked")
         var variables = (Map<String, String>) request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
         try {
@@ -70,11 +73,15 @@ public class AuditInterceptor implements HandlerInterceptor {
                     """
                     INSERT INTO audit_log (organization_id, actor_kind, actor_id, actor_name, method, route, path_variables,
                                            status, address)
-                    SELECT :org, 'USER', :actor, u.full_name, :method, :route, CAST(:variables AS jsonb), :status, :address
-                    FROM users u WHERE u.id = :actor
+                    SELECT :org, :kind, :actor, COALESCE(CAST(:keyName AS TEXT), u.full_name), :method, :route,
+                           CAST(:variables AS jsonb), :status, :address
+                    FROM users u WHERE u.id = :user
                     """,
                     new MapSqlParameterSource("org", user.organizationId())
-                            .addValue("actor", user.id())
+                            .addValue("user", user.id())
+                            .addValue("kind", key == null ? "USER" : "API_KEY")
+                            .addValue("actor", key == null ? user.id() : key.keyId())
+                            .addValue("keyName", key == null ? null : key.keyName())
                             .addValue("method", request.getMethod())
                             .addValue("route", route)
                             .addValue("variables", json.writeValueAsString(variables == null ? Map.of() : variables))

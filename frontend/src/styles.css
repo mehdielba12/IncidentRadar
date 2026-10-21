@@ -534,7 +534,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .pm-actions { list-style: none; padding: 0; display: grid; gap: 6px; }
 
 @media print {
-  .sidebar, .topbar, .demo-bar, .no-print, .toast, .toasts, .notifier { display: none !important; }
+  .sidebar, .topbar, .demo-bar, .no-print, .toast, .toasts, .notifier, .assistant-fab, .assistant-panel { display: none !important; }
   .app { display: block; }
   .main { padding: 0; }
   body { background: #fff; color: #000; }
@@ -837,6 +837,8 @@ input[aria-invalid="true"] { border-color: var(--bad); }
   font-weight: 600; box-shadow: var(--shadow-lg); cursor: pointer;
 }
 .assistant-fab:hover { background: var(--primary-hover); }
+/* The floating button must never cover the last controls of a page. */
+.app:has(.assistant-fab) .main { padding-bottom: 80px; }
 .assistant-panel {
   position: fixed; right: 20px; bottom: 20px; z-index: 40; width: min(440px, calc(100vw - 32px)); height: min(640px, calc(100vh - 40px));
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
@@ -919,3 +921,4 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .business-change.down { color: var(--bad); }
 .business-change.up { color: var(--ok); }
 .code-sample { margin: 0 16px 16px; padding: 12px; background: var(--surface-2); border-radius: 8px; font-size: 12.5px; overflow-x: auto; }
+tr.revoked td { opacity: .6; }

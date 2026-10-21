@@ -127,7 +127,8 @@ class UptimeTest {
         long missing = check("panier", url("/"), "Panier", 5000);
         long slow = check("lent", url("/slow"), "", 500);
         long refused = check("fermé", "http://127.0.0.1:1/", "", 2000);
-        long unknown = check("inconnu", "http://boutique.invalid/", "", 2000);
+        // Generous timeout: a slow resolver must fail the lookup, not the deadline.
+        long unknown = check("inconnu", "http://boutique.invalid/", "", 15000);
 
         assertThat(uptime.runDue(Instant.now())).isEqualTo(5);
 

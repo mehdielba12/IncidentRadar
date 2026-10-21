@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
 import type { NotificationSettings, Organization } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import ApiKeys from "../components/ApiKeys";
 import { Skeleton } from "../components/Feedback";
 import { t } from "../i18n";
 import { formatDateTime } from "../lib/format";
@@ -24,6 +25,7 @@ export default function OrganizationPage() {
         <SsoDomainForm />
         <StatusPageForm />
         <NotificationsForm />
+        <ApiKeys />
       </div>
     </>
   );
