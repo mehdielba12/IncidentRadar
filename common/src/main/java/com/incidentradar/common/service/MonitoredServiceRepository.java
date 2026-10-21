@@ -13,4 +13,6 @@ public interface MonitoredServiceRepository extends JpaRepository<MonitoredServi
     Optional<MonitoredService> findByOrganizationIdAndName(long organizationId, String name);
 
     boolean existsByOrganizationIdAndName(long organizationId, String name);
+
+    boolean existsByIdAndOrganizationId(long id, long organizationId);
 }

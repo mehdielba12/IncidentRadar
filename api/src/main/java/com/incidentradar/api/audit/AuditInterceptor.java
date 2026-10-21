@@ -10,14 +10,14 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
-import tools.jackson.databind.json.JsonMapper;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Records every successful change (POST, PUT, PATCH, DELETE answered below 400) made by a signed-in user: method,
@@ -41,12 +41,10 @@ public class AuditInterceptor implements HandlerInterceptor {
             "/api/invitations/accept",
             "/api/incidents/{id}/war-room/messages");
 
-    private final NamedParameterJdbcTemplate jdbc;
-    private final JsonMapper json;
+    private final AuditService audit;
 
-    public AuditInterceptor(NamedParameterJdbcTemplate jdbc, JsonMapper json) {
-        this.jdbc = jdbc;
-        this.json = json;
+    public AuditInterceptor(AuditService audit) {
+        this.audit = audit;
     }
 
     @Override
@@ -69,26 +67,28 @@ public class AuditInterceptor implements HandlerInterceptor {
         @SuppressWarnings("unchecked")
         var variables = (Map<String, String>) request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
         try {
-            jdbc.update(
-                    """
-                    INSERT INTO audit_log (organization_id, actor_kind, actor_id, actor_name, method, route, path_variables,
-                                           status, address)
-                    SELECT :org, :kind, :actor, COALESCE(CAST(:keyName AS TEXT), u.full_name), :method, :route,
-                           CAST(:variables AS jsonb), :status, :address
-                    FROM users u WHERE u.id = :user
-                    """,
-                    new MapSqlParameterSource("org", user.organizationId())
-                            .addValue("user", user.id())
-                            .addValue("kind", key == null ? "USER" : "API_KEY")
-                            .addValue("actor", key == null ? user.id() : key.keyId())
-                            .addValue("keyName", key == null ? null : key.keyName())
-                            .addValue("method", request.getMethod())
-                            .addValue("route", route)
-                            .addValue("variables", json.writeValueAsString(variables == null ? Map.of() : variables))
-                            .addValue("status", response.getStatus())
-                            .addValue("address", request.getRemoteAddr()));
+            audit.record(
+                    user,
+                    key,
+                    new AuditService.Change(
+                            request.getMethod(), route, variables, response.getStatus(), request.getRemoteAddr()));
         } catch (RuntimeException e) {
             log.warn("Audit entry not recorded for {} {}: {}", request.getMethod(), route, e.getMessage());
+        }
+    }
+
+    /** Registers the interceptor on the API. */
+    @Configuration(proxyBeanMethods = false)
+    static class Registration implements WebMvcConfigurer {
+        private final AuditInterceptor interceptor;
+
+        Registration(AuditInterceptor interceptor) {
+            this.interceptor = interceptor;
+        }
+
+        @Override
+        public void addInterceptors(InterceptorRegistry registry) {
+            registry.addInterceptor(interceptor).addPathPatterns("/api/**");
         }
     }
 }

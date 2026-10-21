@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, api } from "../api/client";
 import type { BusinessMetric, CustomDashboard, DashboardWidget as Widget, Service, WidgetType } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useCanWrite } from "../auth/AuthContext";
 import DashboardWidget from "../components/DashboardWidget";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/Feedback";
@@ -28,8 +28,7 @@ export default function BoardPage() {
 }
 
 function Board({ board }: { board: CustomDashboard }) {
-  const { user } = useAuth();
-  const canEdit = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canEdit = useCanWrite();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();

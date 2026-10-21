@@ -9,15 +9,10 @@ import { useAnimatedNumber } from "../lib/hooks";
 import { ruleName } from "../lib/incident";
 import { EmptyState } from "./EmptyState";
 import { Skeleton } from "./Feedback";
+import { TOOLTIP_STYLE } from "../lib/chart";
 
 const RANGES = [7, 30, 90] as const;
 const RULE_COLORS = ["var(--chart-2)", "var(--chart-1)", "var(--chart-3)", "var(--warn)", "var(--muted)"];
-const tooltipStyle = {
-  background: "var(--surface)",
-  border: "1px solid var(--border)",
-  borderRadius: 10,
-  boxShadow: "var(--shadow-lg)",
-};
 
 /**
  * The organization's incidents at a glance: how many per day, how fast they are handled (MTTA, MTTR), which services
@@ -102,7 +97,7 @@ function StatsBody({ stats, onService }: { stats: Stats; onService: (serviceId: 
             <YAxis allowDecimals={false} stroke="var(--muted)" fontSize={11} tickLine={false} axisLine={false} width={36} />
             <Tooltip
               labelFormatter={(v) => formatDay(Number(v))}
-              contentStyle={tooltipStyle}
+              contentStyle={TOOLTIP_STYLE}
               cursor={{ fill: "var(--surface-2)" }}
             />
             <Bar dataKey="critical" name={t("severity.CRITICAL")} stackId="s" fill="var(--chart-2)" isAnimationActive={false} />
@@ -149,7 +144,7 @@ function StatsBody({ stats, onService }: { stats: Stats; onService: (serviceId: 
                   <Cell key={r.name} fill={RULE_COLORS[i % RULE_COLORS.length]} stroke="var(--surface)" />
                 ))}
               </Pie>
-              <Tooltip contentStyle={tooltipStyle} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
             </PieChart>
           </ResponsiveContainer>
           <ul className="legend">

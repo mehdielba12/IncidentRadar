@@ -58,6 +58,31 @@ public class IncidentQueryService {
                 (rs, n) -> summary(rs));
     }
 
+    /** A developer or administrator who can be assigned an incident. */
+    public record Assignee(long id, String fullName, String role) {}
+
+    /** Whether the incident exists in this organization (another organization's incidents are never revealed). */
+    public boolean exists(long organizationId, long id) {
+        return !jdbc.queryForList(
+                        "SELECT i.id FROM incidents i JOIN services s ON s.id = i.service_id"
+                                + " WHERE i.id = :id AND s.organization_id = :org",
+                        new MapSqlParameterSource("id", id).addValue("org", organizationId),
+                        Long.class)
+                .isEmpty();
+    }
+
+    /** The active developers and administrators of the organization, by name. */
+    public List<Assignee> assignees(long organizationId) {
+        return jdbc.query(
+                """
+                SELECT id, full_name, role FROM users
+                WHERE active AND role IN ('DEVELOPER', 'ADMIN') AND organization_id = :organizationId
+                ORDER BY full_name
+                """,
+                new MapSqlParameterSource("organizationId", organizationId),
+                (rs, n) -> new Assignee(rs.getLong(1), rs.getString(2), rs.getString(3)));
+    }
+
     /** Empty for an incident of another organization: its existence is not revealed. */
     public Optional<IncidentDetail> find(long organizationId, long id) {
         var params = new MapSqlParameterSource("id", id).addValue("organizationId", organizationId);

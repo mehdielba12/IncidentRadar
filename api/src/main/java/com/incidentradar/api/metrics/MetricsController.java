@@ -4,16 +4,15 @@ import com.incidentradar.api.auth.AuthenticatedUser;
 import com.incidentradar.api.metrics.MetricsDtos.DeploymentResponse;
 import com.incidentradar.api.metrics.MetricsDtos.Overview;
 import com.incidentradar.api.metrics.MetricsDtos.TimeSeries;
+import com.incidentradar.api.service.MonitoredServiceService;
 import com.incidentradar.common.service.Environment;
 import java.time.Instant;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /** Read-only dashboard data, available to every role. Periods default to the last hour. */
 @RestController
@@ -22,8 +21,11 @@ public class MetricsController {
 
     private final MetricsQueryService metrics;
 
-    public MetricsController(MetricsQueryService metrics) {
+    private final MonitoredServiceService services;
+
+    public MetricsController(MetricsQueryService metrics, MonitoredServiceService services) {
         this.metrics = metrics;
+        this.services = services;
     }
 
     @GetMapping("/metrics/overview")
@@ -41,9 +43,7 @@ public class MetricsController {
             @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to,
             @AuthenticationPrincipal AuthenticatedUser user) {
-        if (!metrics.serviceInOrganization(user.organizationId(), serviceId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found");
-        }
+        services.requireService(user.organizationId(), serviceId);
         return metrics.timeSeries(serviceId, TimeRange.of(from, to));
     }
 

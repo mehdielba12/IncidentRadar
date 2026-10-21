@@ -88,7 +88,7 @@ public class MetricsQueryService {
         return new Overview(range.from(), range.to(), services);
     }
 
-    /** The service must belong to the caller's organization: check with {@link #serviceInOrganization}. */
+    /** The service must belong to the caller's organization: check with MonitoredServiceService#requireService. */
     public TimeSeries timeSeries(long serviceId, TimeRange range) {
         long bucketSeconds = range.bucket().toSeconds();
         if (range.duration().compareTo(ROLLUP_ABOVE) > 0) {
@@ -276,14 +276,6 @@ public class MetricsQueryService {
                             buckets.stream().map(Bucket::errorRate).toList());
                 })
                 .toList();
-    }
-
-    public boolean serviceInOrganization(long organizationId, long serviceId) {
-        return !jdbc.queryForList(
-                        "SELECT id FROM services WHERE id = :id AND organization_id = :organizationId",
-                        new MapSqlParameterSource("id", serviceId).addValue("organizationId", organizationId),
-                        Long.class)
-                .isEmpty();
     }
 
     private long organizationOf(long serviceId) {

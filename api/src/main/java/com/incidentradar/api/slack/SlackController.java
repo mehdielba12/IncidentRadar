@@ -1,6 +1,7 @@
 package com.incidentradar.api.slack;
 
 import com.incidentradar.api.incident.IncidentCommandService;
+import com.incidentradar.api.incident.IncidentQueryService;
 import com.incidentradar.common.organization.OrganizationRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import java.net.URLDecoder;
@@ -19,8 +20,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -46,7 +45,7 @@ public class SlackController {
 
     private final OrganizationRepository organizations;
     private final IncidentCommandService commands;
-    private final NamedParameterJdbcTemplate jdbc;
+    private final IncidentQueryService incidents;
     private final JsonMapper json;
     private final Clock clock;
 
@@ -54,20 +53,20 @@ public class SlackController {
     public SlackController(
             OrganizationRepository organizations,
             IncidentCommandService commands,
-            NamedParameterJdbcTemplate jdbc,
+            IncidentQueryService incidents,
             JsonMapper json) {
-        this(organizations, commands, jdbc, json, Clock.systemUTC());
+        this(organizations, commands, incidents, json, Clock.systemUTC());
     }
 
     SlackController(
             OrganizationRepository organizations,
             IncidentCommandService commands,
-            NamedParameterJdbcTemplate jdbc,
+            IncidentQueryService incidents,
             JsonMapper json,
             Clock clock) {
         this.organizations = organizations;
         this.commands = commands;
-        this.jdbc = jdbc;
+        this.incidents = incidents;
         this.json = json;
         this.clock = clock;
     }
@@ -112,13 +111,7 @@ public class SlackController {
         if (secret == null || !validSignature(secret, timestamp, body, signature)) {
             throw forbidden();
         }
-        boolean belongs = !jdbc.queryForList(
-                        """
-                        SELECT i.id FROM incidents i JOIN services s ON s.id = i.service_id
-                        WHERE i.id = :id AND s.organization_id = :org
-                        """, new MapSqlParameterSource("id", incidentId).addValue("org", organizationId), Long.class)
-                .isEmpty();
-        if (!belongs) {
+        if (!incidents.exists(organizationId, incidentId)) {
             throw forbidden();
         }
 

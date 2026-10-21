@@ -1,0 +1,126 @@
+/* Theme tokens. Light by default; dark when the system prefers it (unless the user chose light), or when
+   the user chose dark (<html data-theme>, see preferences/theme.ts). */
+:root {
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #f1f4f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --muted: #556274;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-ink: #ffffff;
+  --link: #1d4ed8;
+  --primary-soft: #dbeafe;
+  --sidebar: #0b1526;
+  --sidebar-text: #b6c2d6;
+  --sidebar-active: #1a2a45;
+  --ok: #15803d;
+  --ok-bg: #dcfce7;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --bad: #b91c1c;
+  --bad-bg: #fee2e2;
+  --neutral-bg: #e2e8f0;
+  --neutral-ink: #3f4a5a;
+  --chart-1: #2563eb;
+  --chart-2: #dc2626;
+  --chart-3: #7c3aed;
+  --chart-grid: #e8edf3;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 1px 3px rgb(15 23 42 / 5%);
+  --shadow-lg: 0 10px 30px rgb(15 23 42 / 12%), 0 2px 6px rgb(15 23 42 / 6%);
+  --skeleton: #e7ecf3;
+  --skeleton-shine: #f5f7fb;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a101c;
+    --surface: #111a2b;
+    --surface-2: #162238;
+    --border: #22314d;
+    --border-strong: #31456b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --link: #7cb4ff;
+    --primary-soft: #172a4d;
+    --sidebar: #060b15;
+    --sidebar-active: #15233b;
+    --ok: #4ade80;
+    --ok-bg: #12301f;
+    --warn: #fbbf24;
+    --warn-bg: #3a2a0c;
+    --bad: #f87171;
+    --bad-bg: #3b1515;
+    --neutral-bg: #22314d;
+    --neutral-ink: #cbd5e1;
+    --chart-1: #60a5fa;
+    --chart-2: #f87171;
+    --chart-3: #a78bfa;
+    --chart-grid: #1e2b44;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 45%);
+    --skeleton: #18243a;
+    --skeleton-shine: #22314d;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0a101c;
+  --surface: #111a2b;
+  --surface-2: #162238;
+  --border: #22314d;
+  --border-strong: #31456b;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --link: #7cb4ff;
+  --primary-soft: #172a4d;
+  --sidebar: #060b15;
+  --sidebar-active: #15233b;
+  --ok: #4ade80;
+  --ok-bg: #12301f;
+  --warn: #fbbf24;
+  --warn-bg: #3a2a0c;
+  --bad: #f87171;
+  --bad-bg: #3b1515;
+  --neutral-bg: #22314d;
+  --neutral-ink: #cbd5e1;
+  --chart-1: #60a5fa;
+  --chart-2: #f87171;
+  --chart-3: #a78bfa;
+  --chart-grid: #1e2b44;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 45%);
+  --skeleton: #18243a;
+  --skeleton-shine: #22314d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .2s, color .2s;
+}
+h1 { font-size: 21px; margin: 0; letter-spacing: -.01em; }
+h2 { font-size: 15px; margin: 0 0 12px; }
+a { color: var(--link); }
+code, .mono, kbd, pre { font-family: "Cascadia Code", Consolas, "SFMono-Regular", monospace; font-size: 12.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+kbd {
+  font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--muted);
+}
+::selection { background: var(--primary-soft); }

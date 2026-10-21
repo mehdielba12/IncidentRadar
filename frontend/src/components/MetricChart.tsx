@@ -17,6 +17,7 @@ import { t } from "../i18n";
 import { formatDateMinute, formatDay, formatTime } from "../lib/format";
 import { midnights } from "../lib/period";
 import { EmptyState } from "./EmptyState";
+import { TOOLTIP_STYLE } from "../lib/chart";
 
 export interface Point {
   t: number;
@@ -130,12 +131,7 @@ export default function MetricChart({
           byDay ? formatDateMinute(new Date(Number(time)).toISOString()) : tick(Number(time))
         }
         formatter={(v) => [format(v === null || v === undefined ? null : Number(v)), title]}
-        contentStyle={{
-          background: "var(--surface)",
-          border: "1px solid var(--border)",
-          borderRadius: 10,
-          boxShadow: "var(--shadow-lg)",
-        }}
+        contentStyle={TOOLTIP_STYLE}
         cursor={{ stroke: "var(--muted)", strokeDasharray: "3 3", fill: "var(--surface-2)" }}
       />
       {deployments.map((d) => (

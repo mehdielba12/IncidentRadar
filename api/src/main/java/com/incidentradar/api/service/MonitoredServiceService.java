@@ -98,6 +98,16 @@ public class MonitoredServiceService {
         return KeyResponse.from(key);
     }
 
+    /**
+     * For the features that take a service id (silences, rules, objectives…): 404 unless it is a service of this
+     * organization. A service of another organization gets the same answer, so its existence is not revealed.
+     */
+    public void requireService(long organizationId, long serviceId) {
+        if (!services.existsByIdAndOrganizationId(serviceId, organizationId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found");
+        }
+    }
+
     /** 404 for a service of another organization too: its existence is not revealed. */
     private MonitoredService find(long organizationId, long id) {
         return services.findByIdAndOrganizationId(id, organizationId)

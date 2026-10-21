@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client";
 import type { AlertRule, UptimeCheck } from "../api/types";
-import { useAuth } from "../auth/AuthContext";
+import { useCanWrite } from "../auth/AuthContext";
 import { EmptyState } from "../components/EmptyState";
 import { SkeletonCards } from "../components/Feedback";
 import LatencyStrip from "../components/LatencyStrip";
@@ -16,8 +16,7 @@ import { UPTIME_TONE } from "../lib/uptime";
 
 /** Uptime checks: the state of each URL, its availability, and its latest response times. */
 export default function UptimePage() {
-  const { user } = useAuth();
-  const canEdit = user?.role === "DEVELOPER" || user?.role === "ADMIN";
+  const canEdit = useCanWrite();
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
   const checks = useQuery({

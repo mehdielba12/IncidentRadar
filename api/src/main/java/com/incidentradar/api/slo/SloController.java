@@ -1,6 +1,7 @@
 package com.incidentradar.api.slo;
 
 import com.incidentradar.api.auth.AuthenticatedUser;
+import com.incidentradar.api.service.MonitoredServiceService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -33,8 +34,11 @@ public class SloController {
 
     private final SloService slos;
 
-    public SloController(SloService slos) {
+    private final MonitoredServiceService services;
+
+    public SloController(SloService slos, MonitoredServiceService services) {
         this.slos = slos;
+        this.services = services;
     }
 
     /** Every active service: its objective (if any), availability, remaining budget and current burn rate. */
@@ -47,7 +51,7 @@ public class SloController {
     @GetMapping("/{serviceId}/budget")
     public List<SloService.BudgetPoint> budget(
             @PathVariable long serviceId, @AuthenticationPrincipal AuthenticatedUser user) {
-        requireService(user, serviceId);
+        services.requireService(user.organizationId(), serviceId);
         return slos.history(serviceId, Instant.now());
     }
 
@@ -58,7 +62,7 @@ public class SloController {
             @PathVariable long serviceId,
             @Valid @RequestBody SloRequest request,
             @AuthenticationPrincipal AuthenticatedUser admin) {
-        requireService(admin, serviceId);
+        services.requireService(admin.organizationId(), serviceId);
         slos.save(serviceId, request.objective(), request.windowDays());
     }
 
@@ -66,16 +70,9 @@ public class SloController {
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable long serviceId, @AuthenticationPrincipal AuthenticatedUser admin) {
-        requireService(admin, serviceId);
+        services.requireService(admin.organizationId(), serviceId);
         if (!slos.delete(serviceId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No SLO for this service");
-        }
-    }
-
-    /** 404 for a service of another organization too. */
-    private void requireService(AuthenticatedUser user, long serviceId) {
-        if (!slos.serviceExists(user.organizationId(), serviceId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found");
         }
     }
 }

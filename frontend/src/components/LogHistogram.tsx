@@ -6,6 +6,7 @@ import type { LogHistogram as Histogram } from "../api/types";
 import { t } from "../i18n";
 import { formatCount, formatTime } from "../lib/format";
 import { Skeleton } from "./Feedback";
+import { TOOLTIP_STYLE } from "../lib/chart";
 
 const LEVELS = [
   { key: "error", color: "var(--chart-2)" },
@@ -94,7 +95,7 @@ export default function LogHistogram({
           <Tooltip
             labelFormatter={(v) => formatTime(new Date(Number(v)).toISOString())}
             formatter={(v, name) => [formatCount(Number(v)), String(name).toUpperCase()]}
-            contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10 }}
+            contentStyle={TOOLTIP_STYLE}
             cursor={{ fill: "var(--surface-2)" }}
           />
           {LEVELS.map((l) => (
