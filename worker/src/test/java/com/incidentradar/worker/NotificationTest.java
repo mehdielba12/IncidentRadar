@@ -32,6 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Outbox delivery to a webhook (local HTTP server) and by email (GreenMail SMTP server). */
@@ -170,6 +171,22 @@ class NotificationTest {
         assertThat(jdbc.queryForObject("SELECT sent_at IS NOT NULL FROM notification_outbox", Boolean.class))
                 .isTrue();
         assertThat(sender.deliverPending()).isZero(); // never sent twice
+    }
+
+    @Test
+    void withoutAnSmtpHostEmailIsOffInsteadOfRetried() {
+        // SMTP_HOST= (empty) still makes Spring create a mail sender, pointing at localhost.
+        ReflectionTestUtils.setField(sender, "smtpHost", "");
+        try {
+            sender.deliverPending();
+        } finally {
+            ReflectionTestUtils.setField(sender, "smtpHost", "127.0.0.1");
+        }
+        assertThat(MAIL.getReceivedMessages()).isEmpty();
+        assertThat(BODIES).hasSize(1); // the webhook still gets it
+        var row = jdbc.queryForMap("SELECT attempts, sent_at, last_error FROM notification_outbox");
+        assertThat(row.get("sent_at")).isNotNull();
+        assertThat(row.get("last_error")).isNull();
     }
 
     @Test

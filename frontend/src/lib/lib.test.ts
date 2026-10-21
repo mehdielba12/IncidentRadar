@@ -3,7 +3,7 @@ import type { ServiceOverview } from "../api/types";
 import { withQuery } from "../api/client";
 import { formatAgo, formatCountdown, formatMs, formatPercent } from "./format";
 import { healthOf } from "./health";
-import { rangeOf } from "./period";
+import { midnights, rangeOf } from "./period";
 
 const NOW = Date.parse("2026-10-09T12:00:00Z");
 
@@ -87,5 +87,16 @@ describe("formatCountdown", () => {
     expect(formatCountdown(65)).toBe("1:05");
     expect(formatCountdown(0.2)).toBe("0:01");
     expect(formatCountdown(-3)).toBe("0:00");
+  });
+});
+
+describe("midnights", () => {
+  it("gives one tick per local midnight, thinned out to ten at most", () => {
+    const start = new Date(2026, 9, 14, 17, 45).getTime();
+    const week = midnights(start, start + 7 * 86_400_000);
+    expect(week).toHaveLength(7);
+    expect(new Date(week[0]!).getHours()).toBe(0);
+    expect(new Date(week[0]!).getDate()).toBe(15);
+    expect(midnights(start, start + 30 * 86_400_000).length).toBeLessThanOrEqual(10);
   });
 });

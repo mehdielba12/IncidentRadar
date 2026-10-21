@@ -100,6 +100,7 @@ export const en: Record<MessageKey, string> = {
     "Error budget burning {burn} times too fast over the window ({short} times recently), objective {objective} (threshold × {threshold})",
 
   // --- navigation and layout ---
+  "nav.menu": "Menu",
   "nav.main": "Main navigation",
   "nav.dashboard": "Dashboard",
   "nav.incidents": "Incidents",
@@ -177,6 +178,8 @@ export const en: Record<MessageKey, string> = {
   "sso.provider_error": "Signing in with the identity provider failed. Try again.",
 
   // --- dashboard ---
+  "dashboard.showInactive": "Show deactivated services ({count})",
+  "dashboard.hideInactive": "Hide deactivated services",
   "dashboard.refresh": "Refreshed every 15 seconds",
   "dashboard.loadError": "Could not load the metrics: {error}",
   "dashboard.noServices": "No services. An administrator can declare them in “Services”.",
@@ -648,7 +651,7 @@ export const en: Record<MessageKey, string> = {
   "stats.title": "Statistics",
   "stats.days": "{count} day||{count} days",
   "stats.none": "No incidents over the last {count} days.",
-  "stats.opened": "Incidents opened",
+  "stats.opened": "Opened in the period",
   "stats.resolved": "Resolved",
   "stats.stillOpen": "{count} still open||{count} still open",
   "stats.mtta": "MTTA (median)",

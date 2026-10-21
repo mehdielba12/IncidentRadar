@@ -148,6 +148,8 @@ kbd {
 .nav-badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #fbbf24; color: #111; font-size: 12px; font-weight: 700; text-align: center; }
 .nav-badge.critical { background: #dc2626; color: #fff; animation: badge-pulse 2s ease-in-out infinite; }
 @keyframes badge-pulse { 50% { box-shadow: 0 0 0 4px rgb(239 68 68 / 25%); } }
+.nav-links { display: contents; }
+.sidebar .menu-toggle { display: none; }
 .sidebar-footer {
   margin-top: auto; padding: 12px 6px 0; font-size: 13px; border-top: 1px solid #1a2a45;
   display: flex; align-items: center; gap: 10px;
@@ -387,7 +389,14 @@ td.message { max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .kpi { padding: 12px; }
   .kpi-value { font-size: 22px; }
-  .nav-link { padding: 6px 8px; }
+  .nav-link { padding: 8px 10px; }
+  .sidebar .menu-toggle { display: inline-flex; position: relative; margin-left: auto; }
+  .menu-toggle .nav-badge { position: absolute; top: -4px; right: -6px; margin: 0; }
+  .sidebar-footer { margin: 0; }
+  .nav-links { display: none; order: 3; flex-basis: 100%; flex-direction: column; gap: 2px; padding-top: 8px; }
+  .nav-links.open { display: flex; }
+  /* Tables scroll sideways rather than squeezing their columns to a letter per line. */
+  .table-wrap > table { min-width: 640px; }
 }
 @media (max-width: 1100px) and (min-width: 761px) {
   .app { grid-template-columns: 64px 1fr; }

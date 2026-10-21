@@ -95,6 +95,8 @@ export default function ServiceMap({
   return (
     <div className="service-map" style={{ height }} aria-label={t("map.aria")}>
       <ReactFlow
+        // Fitted again when services come or go: fitView alone only applies to the first render.
+        key={idsKey}
         nodes={nodes}
         edges={flowEdges}
         nodeTypes={nodeTypes}

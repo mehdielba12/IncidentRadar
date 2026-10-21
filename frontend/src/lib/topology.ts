@@ -9,6 +9,8 @@ export interface Position {
 
 const COLUMN = 420;
 const ROW = 170;
+/** Services without any call, side by side on a row. */
+const LONE_PER_ROW = 3;
 
 /**
  * Places the services left to right in the direction of the calls: a service is one column to the right
@@ -40,8 +42,12 @@ export function layout(ids: number[], edges: TopologyEdge[]): Map<number, Positi
     rowsUsed.set(column, row + 1);
     positions.set(id, { x: column * COLUMN, y: row * ROW });
   }
+  // Services without calls go below, a few per row, so that a long list does not shrink the whole map.
   const lastRow = Math.max(0, ...rowsUsed.values());
-  ids.filter((id) => !connected.has(id)).forEach((id, i) => positions.set(id, { x: i * COLUMN, y: lastRow * ROW }));
+  const perRow = Math.max(LONE_PER_ROW, rowsUsed.size);
+  ids
+    .filter((id) => !connected.has(id))
+    .forEach((id, i) => positions.set(id, { x: (i % perRow) * COLUMN, y: (lastRow + Math.floor(i / perRow)) * ROW }));
   return positions;
 }
 

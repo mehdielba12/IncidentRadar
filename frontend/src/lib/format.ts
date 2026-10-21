@@ -20,6 +20,11 @@ export function formatCount(n: number): string {
   return n.toLocaleString(locale());
 }
 
+/** Short form for chart axes: "2,5 M", "750 k". */
+export function formatCompact(n: number): string {
+  return n.toLocaleString(locale(), { notation: "compact", maximumFractionDigits: 1 });
+}
+
 /** A number with at most `digits` decimals. */
 export function formatNumber(n: number, digits = 1): string {
   return n.toLocaleString(locale(), { maximumFractionDigits: digits });
