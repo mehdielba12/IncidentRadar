@@ -79,7 +79,8 @@ final class OtlpDecoder {
                             r.getSeverityText(),
                             text(r.getBody()),
                             hex(r.getTraceId()),
-                            hex(r.getSpanId())));
+                            hex(r.getSpanId()),
+                            attributes(r.getAttributesList())));
                 }
             }
         }
@@ -167,7 +168,8 @@ final class OtlpDecoder {
                             r.path("severityText").asString(""),
                             text(r.path("body")),
                             id(r.path("traceId")),
-                            id(r.path("spanId"))));
+                            id(r.path("spanId")),
+                            attributes(r.path("attributes"))));
                 }
             }
         }

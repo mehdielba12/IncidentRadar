@@ -37,5 +37,6 @@ final class OtlpRecords {
             String severityText,
             String body,
             String traceId,
-            String spanId) {}
+            String spanId,
+            Map<String, Object> attributes) {}
 }

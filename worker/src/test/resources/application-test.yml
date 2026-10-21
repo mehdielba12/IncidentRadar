@@ -3,6 +3,7 @@ incidentradar:
     # Tests trigger evaluations themselves.
     evaluation-interval-ms: 3600000
     uptime-interval-ms: 3600000
+    error-grouping-interval-ms: 3600000
     retention-cron: "-"
   notifications:
     poll-ms: 3600000

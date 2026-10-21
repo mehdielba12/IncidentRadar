@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import type { Deployment } from "../api/types";
 import { t } from "../i18n";
-import { formatTime } from "../lib/format";
+import { formatDateMinute, formatDay, formatTime } from "../lib/format";
 import { EmptyState } from "./EmptyState";
 
 export interface Point {
@@ -67,7 +67,10 @@ export default function MetricChart({
   const gradient = useId().replace(/:/g, "");
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null);
   const hasValues = data.some((p) => p[dataKey] !== null && (zeroIsData || p[dataKey] !== 0));
-  const tick = (time: number) => formatTime(new Date(time).toISOString());
+  // Over more than a day and a half, the axis shows days; the tooltip keeps day and time.
+  const span = data.length > 1 ? data[data.length - 1]!.t - data[0]!.t : 0;
+  const tick = (time: number) =>
+    span > 36 * 3600_000 ? formatDay(time) : formatTime(new Date(time).toISOString());
 
   // Drag to zoom: the selected minutes become the dashboard's period.
   type ChartState = { activeLabel?: string | number } | null | undefined;
@@ -117,7 +120,9 @@ export default function MetricChart({
         axisLine={false}
       />
       <Tooltip
-        labelFormatter={(time) => tick(Number(time))}
+        labelFormatter={(time) =>
+          span > 36 * 3600_000 ? formatDateMinute(new Date(Number(time)).toISOString()) : tick(Number(time))
+        }
         formatter={(v) => [format(v === null || v === undefined ? null : Number(v)), title]}
         contentStyle={{
           background: "var(--surface)",

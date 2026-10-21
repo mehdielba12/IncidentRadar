@@ -10,6 +10,7 @@ const GO: Record<string, { to: string; label: MessageKey }> = {
   m: { to: "/map", label: "nav.map" },
   s: { to: "/slo", label: "nav.slo" },
   l: { to: "/logs", label: "nav.logs" },
+  e: { to: "/errors", label: "nav.errors" },
   r: { to: "/rules", label: "nav.rules" },
   t: { to: "/traces", label: "nav.traces" },
   u: { to: "/uptime", label: "nav.uptime" },
