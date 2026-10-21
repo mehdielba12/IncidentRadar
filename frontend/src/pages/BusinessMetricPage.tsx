@@ -1,17 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
-import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ApiError, api } from "../api/client";
 import type { BusinessMetric, MetricSeries } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import BusinessChart, { previousLabel as previousLabelOf } from "../components/BusinessChart";
 import { PageSkeleton } from "../components/Feedback";
 import { t } from "../i18n";
-import { formatDateMinute, formatDay, formatTime } from "../lib/format";
 import { formatMetric, metricChange, metricLabel } from "../lib/business";
 import { toast } from "../lib/toast";
-
-const tooltipStyle = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, boxShadow: "var(--shadow-lg)" };
 
 /** One business metric over 24 hours or 7 days, with the period before drawn behind it. */
 export default function BusinessMetricPage() {
@@ -38,9 +35,7 @@ export default function BusinessMetricPage() {
   const total = m.aggregation === "AVG" ? null : sum("value");
   const before = m.aggregation === "AVG" ? null : sum("previous");
   const change = metricChange(total, before);
-  const long = s.hours > 36;
-  const data = s.points.map((p) => ({ t: Date.parse(p.time), value: p.value, previous: p.previous }));
-  const previousLabel = s.previousOffsetHours === 24 ? t("business.dayBefore") : t("business.weekBefore");
+  const previousLabel = previousLabelOf(s);
 
   return (
     <>
@@ -83,31 +78,7 @@ export default function BusinessMetricPage() {
 
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{t("business.chart", { bucket: s.bucketMinutes })}</h2>
-        <div style={{ height: 300 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-              <XAxis
-                dataKey="t"
-                type="number"
-                domain={["dataMin", "dataMax"]}
-                tickFormatter={(v: number) => (long ? formatDay(v) : formatTime(new Date(v).toISOString()))}
-                stroke="var(--muted)"
-                fontSize={11}
-                tickLine={false}
-              />
-              <YAxis stroke="var(--muted)" fontSize={11} tickLine={false} axisLine={false} width={56} />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                labelFormatter={(v) => formatDateMinute(new Date(Number(v)).toISOString())}
-                formatter={(v) => formatMetric(typeof v === "number" ? v : null, m.unit)}
-              />
-              <Legend />
-              <Line dataKey="previous" name={previousLabel} stroke="var(--muted)" strokeDasharray="5 4" dot={false} isAnimationActive={false} connectNulls />
-              <Line dataKey="value" name={t("business.current")} stroke="var(--chart-1)" strokeWidth={2} dot={false} isAnimationActive={false} connectNulls />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <BusinessChart series={s} />
       </div>
 
       <div className="grid charts-grid" style={{ marginTop: 14 }}>

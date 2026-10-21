@@ -745,3 +745,37 @@ export interface CreatedApiKey {
   /** shown once */
   key: string;
 }
+
+export type WidgetType = "SERVICE_CHART" | "BUSINESS_METRIC" | "INCIDENTS" | "UPTIME" | "SLO" | "NOTE";
+export type ServiceMetric = "requests" | "errorRate" | "p95";
+
+/** One block of a custom dashboard; it only says what to show, its data comes from the usual endpoints. */
+export interface DashboardWidget {
+  id: string;
+  type: WidgetType;
+  title: string | null;
+  serviceId: number | null;
+  /** requests, errorRate or p95 for SERVICE_CHART; the metric name for BUSINESS_METRIC */
+  metric: string | null;
+  /** Markdown of a NOTE */
+  text: string | null;
+  /** in thirds of the row */
+  width: 1 | 2 | 3;
+}
+
+export interface DashboardSummary {
+  id: number;
+  name: string;
+  widgetCount: number;
+  createdBy: string | null;
+  updatedAt: string;
+}
+
+export interface CustomDashboard {
+  id: number;
+  name: string;
+  widgets: DashboardWidget[];
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

@@ -45,7 +45,8 @@ export type IconName =
   | "logout"
   | "check"
   | "copy"
-  | "arrow";
+  | "arrow"
+  | "board";
 
 const PATHS: Record<IconName, ReactNode> = {
   dashboard: (
@@ -122,6 +123,12 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z" />
       <path d="M9 12h6M9 15.5h4M9 8.5h6" />
+    </>
+  ),
+  board: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18M9 9v12M15 15h6" />
     </>
   ),
   business: (

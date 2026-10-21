@@ -333,6 +333,8 @@ function ServiceCharts({
           onZoom={zoomTo}
           threshold={{ value: ERROR_RATE_THRESHOLD, label: t("chart.threshold5") }}
           current={formatPercent(service.errorRate)}
+          // Without requests the rate is null: a 0 % rate is a healthy service, not missing data.
+          zeroIsData
         />
         <MetricChart
           title={t("chart.p95")}

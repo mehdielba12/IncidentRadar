@@ -116,3 +116,40 @@ test("business metrics are charted against the day before", async ({ page, reque
   await expect(page.getByRole("heading", { name: "Inscriptions" })).toBeVisible();
   await admin.disableService(service.id);
 });
+
+test("a team composes its own dashboard", async ({ page }) => {
+  const name = `Tableau E2E ${runId()}`;
+  await page.goto("/dashboards");
+  await page.getByLabel("Nom du tableau").fill(name);
+  await page.getByRole("button", { name: "Créer un tableau" }).click();
+  await expect(page.getByText("Ce tableau est vide")).toBeVisible();
+
+  // Two widgets: open incidents, then a note.
+  await page.getByRole("button", { name: "Ajouter un widget" }).click();
+  const form = page.locator(".widget-form");
+  await form.getByLabel("Widget").selectOption("INCIDENTS");
+  await form.getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("button", { name: "Ajouter un widget" }).click();
+  await form.getByLabel("Widget").selectOption("NOTE");
+  await form.getByLabel("Titre (facultatif)").fill("Consignes");
+  await form.getByLabel("Texte (Markdown)").fill("Appeler **l'astreinte** après 15 min.");
+  await form.getByRole("button", { name: "Ajouter" }).click();
+
+  // The note goes first, then the board is saved and read back.
+  await page.getByRole("button", { name: "Déplacer « Consignes » avant" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Enregistré.")).toBeVisible();
+  await page.reload();
+  const titles = page.locator(".board .widget-card h2");
+  await expect(titles).toHaveText(["Consignes", "Incidents ouverts"]);
+  await expect(page.locator(".widget-note strong")).toHaveText("l'astreinte");
+
+  await page.getByRole("link", { name: "← Tous les tableaux" }).click();
+  await expect(page.locator(".board-link").filter({ hasText: name })).toContainText("2 widgets");
+  await page.locator(".board-link").filter({ hasText: name }).click();
+  await page.getByRole("button", { name: "Modifier" }).click();
+  page.once("dialog", (d) => void d.accept());
+  await page.getByRole("button", { name: "Supprimer le tableau" }).click();
+  await expect(page.getByText("Tableau supprimé.")).toBeVisible();
+  await expect(page.locator(".board-link").filter({ hasText: name })).toHaveCount(0);
+});

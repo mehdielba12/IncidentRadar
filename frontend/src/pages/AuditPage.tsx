@@ -10,7 +10,7 @@ import { auditAction, auditTarget } from "../lib/audit";
 import { downloadFile, toCsv } from "../lib/export";
 import { formatDateTime } from "../lib/format";
 
-const RESOURCES = ["rules", "services", "users", "invitations", "organization", "incidents", "silences", "oncall", "uptime", "errors", "slos", "reports", "api-keys"];
+const RESOURCES = ["rules", "services", "users", "invitations", "organization", "incidents", "silences", "oncall", "uptime", "errors", "slos", "reports", "business-metrics", "dashboards", "api-keys"];
 const SIZE = 50;
 
 /** Who changed what, and when: every successful change made through the API in the organization. */

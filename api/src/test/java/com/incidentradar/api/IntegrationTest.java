@@ -49,7 +49,7 @@ public abstract class IntegrationTest {
     @BeforeEach
     void cleanDatabase() {
         jdbc.execute(
-                "TRUNCATE api_keys, audit_log, metric_points, metric_definitions, weekly_reports, demo_runs, slos, request_minutes, rate_limit_buckets, notification_outbox, incident_events, incidents, users, services, ingestion_keys, log_events,"
+                "TRUNCATE dashboards, api_keys, audit_log, metric_points, metric_definitions, weekly_reports, demo_runs, slos, request_minutes, rate_limit_buckets, notification_outbox, incident_events, incidents, users, services, ingestion_keys, log_events,"
                         + " request_metrics, heartbeats, deployments RESTART IDENTITY CASCADE");
         // Organizations created by sign-up tests; the default one (migration V11) stays.
         jdbc.execute("DELETE FROM alert_rules WHERE organization_id <> 1 OR type = 'CUSTOM'");

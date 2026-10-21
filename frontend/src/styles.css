@@ -922,3 +922,34 @@ input[aria-invalid="true"] { border-color: var(--bad); }
 .business-change.up { color: var(--ok); }
 .code-sample { margin: 0 16px 16px; padding: 12px; background: var(--surface-2); border-radius: 8px; font-size: 12.5px; overflow-x: auto; }
 tr.revoked td { opacity: .6; }
+
+/* Custom dashboards: a three-column grid, each widget one to three columns wide. */
+.boards-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.board-link { display: grid; gap: 4px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+.board-link:hover { border-color: var(--primary); transform: translateY(-1px); }
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.board-item { min-width: 0; display: grid; gap: 6px; }
+.board-item.w-1 { grid-column: span 1; }
+.board-item.w-2 { grid-column: span 2; }
+.board-item.w-3 { grid-column: span 3; }
+.board.editing .board-item { outline: 1px dashed var(--border); outline-offset: 4px; border-radius: 12px; }
+.board.editing .board-item[draggable="true"] { cursor: grab; }
+.board-item.dragging { opacity: .45; }
+.widget-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.widget-tools-head { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.widget-tools-title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget-tools select { padding: 2px 6px; font-size: 12px; width: auto; }
+.drag-handle { color: var(--muted); font-size: 16px; line-height: 1; }
+.danger-link { color: var(--bad); }
+.widget-card { display: grid; gap: 10px; align-content: start; }
+.widget-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.widget-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.widget-list-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget-note p { margin: 0 0 6px; }
+.widget-note p:last-child { margin-bottom: 0; }
+.widget-note ul, .widget-note ol { margin: 4px 0 6px; padding-left: 20px; }
+.board-name { font-size: 22px; font-weight: 700; padding: 4px 8px; max-width: 100%; }
+@media (max-width: 900px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .board-item.w-1, .board-item.w-2, .board-item.w-3 { grid-column: span 1; }
+}

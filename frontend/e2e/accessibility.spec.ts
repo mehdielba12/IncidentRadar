@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { adminApi, runId } from "./helpers";
 
 /**
  * WCAG 2.1 AA checks (axe-core) on every main page, in both themes. Serious and critical violations fail the
@@ -26,6 +27,7 @@ const PAGES = [
   "/users",
   "/organization",
   "/audit",
+  "/dashboards",
   "/profile",
 ];
 
@@ -52,6 +54,31 @@ for (const theme of ["light", "dark"] as const) {
         expect(await audit(page)).toEqual([]);
       });
     }
+
+    test("a custom dashboard with every kind of widget has no serious violation", async ({ page, request }) => {
+      const admin = await adminApi(request);
+      const service = await admin.createServiceWithKey(`e2e-board-${runId()}`);
+      const widget = (id: string, type: string, extra: object = {}) => ({ id, type, width: 1, ...extra });
+      const created = await page.request.post("/api/dashboards", {
+        headers: { "X-Requested-With": "IncidentRadar" },
+        data: {
+          name: `Accessibilité ${theme}`,
+          widgets: [
+            widget("chart", "SERVICE_CHART", { serviceId: service.id, metric: "errorRate", width: 2 }),
+            widget("incidents", "INCIDENTS"),
+            widget("uptime", "UPTIME"),
+            widget("slo", "SLO", { serviceId: service.id }),
+            widget("note", "NOTE", { text: "**Astreinte** : voir le runbook." }),
+          ],
+        },
+      });
+      expect(created.status()).toBe(201);
+      await page.goto(`/dashboards/${(await created.json()).id}?edit=1`);
+      await expect(page.locator(".board-item")).toHaveCount(5);
+      await page.waitForLoadState("networkidle");
+      expect(await audit(page)).toEqual([]);
+      await admin.disableService(service.id);
+    });
   });
 }
 

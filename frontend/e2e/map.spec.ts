@@ -6,6 +6,7 @@ import { adminApi, event, ingest, runId } from "./helpers";
  * request ids. The map draws gateway → stock, and the incident of the failing stock replays its spread.
  */
 test("the service map is discovered from request ids and the incident replays on it", async ({ page, request }) => {
+  test.slow();
   const admin = await adminApi(request);
   const id = runId();
   const gateway = await admin.createServiceWithKey(`e2e-gw-${id}`);
@@ -32,7 +33,11 @@ test("the service map is discovered from request ids and the incident replays on
   await page.goto("/map");
   await expect(page.getByTestId(`map-node-e2e-gw-${id}`)).toBeVisible();
   await expect(page.getByTestId(`map-node-e2e-stock-${id}`)).toBeVisible();
-  await expect(page.getByText("30 appels, 15 en échec")).toBeVisible();
+  // Scoped to this run's edge (services of earlier runs stay on the map for the period). Calls timestamped in a
+  // minute already rolled up are counted by the next rollup (every minute), and the map refreshes every 15 s.
+  await expect(page.getByTestId(`rf__edge-${gateway.id}-${stock.id}`)).toContainText("30 appels, 15 en échec", {
+    timeout: 90_000,
+  });
 
   const incident = await admin.waitForOpenIncident(stock.id);
   await page.goto(`/incidents/${incident.id}?tab=replay`);
