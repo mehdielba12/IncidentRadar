@@ -9,7 +9,7 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -30,7 +30,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -46,7 +46,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start the stack with the example configuration
         run: |
           cp .env.example .env
@@ -81,7 +81,7 @@ jobs:
   kubernetes:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5.0.1
       - run: helm lint deploy/helm/incidentradar --set secrets.jwtSecret=0123456789012345678901234567890123456789 --set secrets.adminPassword=adminpassword123 --set postgresql.password=ci --set demo.catalogueKey=ir_catalog1_replace-with-at-least-32-random-characters --set demo.commandesKey=ir_command1_replace-with-at-least-32-random-characters
       - uses: helm/kind-action@v1.15.1
