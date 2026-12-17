@@ -11,8 +11,9 @@ test("an uptime check is added and reports its state", async ({ page, request })
   const form = page.locator("form").filter({ hasText: "Texte attendu" });
   await form.locator("select").first().selectOption({ label: name });
   await form.getByLabel("Nom", { exact: true }).fill(`Accueil ${name}`);
-  // The frontend, seen from the worker on the Compose network (private targets are allowed in the demo).
-  await form.getByLabel("URL", { exact: true }).fill("http://frontend:8080/");
+  // The frontend, seen from the worker (private targets are allowed in the demo): its Compose name by default,
+  // its service name on Kubernetes (E2E_UPTIME_URL, set by deploy/kind/deploy.sh).
+  await form.getByLabel("URL", { exact: true }).fill(process.env.E2E_UPTIME_URL ?? "http://frontend:8080/");
   await form.getByLabel("Texte attendu dans la page").fill("IncidentRadar");
   await form.getByRole("button", { name: "Ajouter" }).click();
   await expect(page.getByText("Vérification ajoutée")).toBeVisible();
