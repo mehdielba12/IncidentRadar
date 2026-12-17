@@ -23,6 +23,7 @@ spec:
           env:
             {{- include "ir.databaseEnv" . | nindent 12 }}
             - { name: PUBLIC_URL, value: {{ .Values.frontend.publicUrl | quote }} }
+            - { name: ALLOW_PRIVATE_UPTIME_TARGETS, value: {{ .Values.worker.allowPrivateUptimeTargets | quote }} }
             - name: NOTIFY_WEBHOOK_URL
               valueFrom: { secretKeyRef: { name: {{ include "ir.secretName" . }}, key: notify-webhook-url } }
           ports: [{ name: management, containerPort: 9091 }]

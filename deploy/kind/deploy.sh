@@ -40,6 +40,8 @@ print(f"CATALOGUE_KEY={key()}")
 print(f"COMMANDES_KEY={key()}")
 PY
 fi
+# Browser tests against this cluster: the uptime check targets the frontend service by its cluster name.
+grep -q '^E2E_UPTIME_URL=' "$SECRETS" || echo "E2E_UPTIME_URL=http://$RELEASE-frontend/" >> "$SECRETS"
 set -a; . "$SECRETS"; set +a
 
 echo "== Installing the chart"
@@ -49,6 +51,7 @@ helm upgrade --install "$RELEASE" deploy/helm/incidentradar \
   --set postgresql.password="$POSTGRES_PASSWORD" \
   --set demo.catalogueKey="$CATALOGUE_KEY" \
   --set demo.commandesKey="$COMMANDES_KEY" \
+  --set worker.allowPrivateUptimeTargets=true \
   --wait --timeout 6m
 
 # The image tag stays "latest": restart the pods so they run the images just loaded.
