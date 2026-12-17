@@ -1,0 +1,120 @@
+# IncidentRadar on the shared portfolio server (Oracle Cloud ARM, Docker Compose).
+# Images are built by .github/workflows/deploy-server.yml and pulled from GHCR.
+# HTTPS is handled by the shared Caddy of the server (network "edge"): no port is published here.
+#
+#   docker compose -f deploy/server/compose.yml --env-file /opt/apps/env/incidentradar.env up -d
+name: incidentradar
+
+x-mail: &mail
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  NOTIFY_EMAIL_FROM: ${NOTIFY_EMAIL_FROM:-}
+  # Brevo and most providers require STARTTLS and authentication on port 587.
+  SPRING_APPLICATION_JSON: '{"spring":{"mail":{"properties":{"mail.smtp.auth":"true","mail.smtp.starttls.enable":"true","mail.smtp.starttls.required":"true"}}}}'
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: incidentradar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: incidentradar
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U incidentradar -d incidentradar']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 768m
+
+  api:
+    image: ${IMAGE_PREFIX:?Image prefix required, e.g. ghcr.io/user/incidentradar}-api:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *mail
+      DATABASE_URL: jdbc:postgresql://db:5432/incidentradar
+      DATABASE_USER: incidentradar
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      MANAGEMENT_PORT: "9090"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      BOOTSTRAP_INGESTION_KEYS: catalogue=${CATALOGUE_INGESTION_KEY},commandes=${COMMANDES_INGESTION_KEY}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
+      PUBLIC_URL: https://${DOMAIN:?Domain required}
+      COOKIE_SECURE: "true"
+      OIDC_GOOGLE_CLIENT_ID: ${OIDC_GOOGLE_CLIENT_ID:-}
+      OIDC_GOOGLE_CLIENT_SECRET: ${OIDC_GOOGLE_CLIENT_SECRET:-}
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/9090 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 6
+    mem_limit: 1g
+
+  worker:
+    image: ${IMAGE_PREFIX}-worker:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *mail
+      DATABASE_URL: jdbc:postgresql://db:5432/incidentradar
+      DATABASE_USER: incidentradar
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      PUBLIC_URL: https://${DOMAIN}
+      # This instance only monitors the demo shop on its own network.
+      ALLOW_PRIVATE_UPTIME_TARGETS: "true"
+      NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}
+      NOTIFY_WEBHOOK_SECRET: ${NOTIFY_WEBHOOK_SECRET:-}
+      NOTIFY_EMAIL_TO: ${NOTIFY_EMAIL_TO:-}
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 640m
+
+  frontend:
+    image: ${IMAGE_PREFIX}-frontend:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [incidentradar-web]
+    mem_limit: 128m
+
+  catalogue:
+    image: ${IMAGE_PREFIX}-catalogue:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      INCIDENTRADAR_URL: http://api:8080
+      INCIDENTRADAR_KEY: ${CATALOGUE_INGESTION_KEY:?set CATALOGUE_INGESTION_KEY}
+      APP_VERSION: ${CATALOGUE_VERSION:-1.0.0}
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 448m
+
+  commandes:
+    image: ${IMAGE_PREFIX}-commandes:${TAG:-latest}
+    restart: unless-stopped
+    environment:
+      INCIDENTRADAR_URL: http://api:8080
+      INCIDENTRADAR_KEY: ${COMMANDES_INGESTION_KEY:?set COMMANDES_INGESTION_KEY}
+      APP_VERSION: "1.0.0"
+      CATALOGUE_URL: http://catalogue:8081
+      DEMO_TRAFFIC: "true"
+    depends_on: [catalogue]
+    mem_limit: 448m
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  pgdata:
