@@ -3,7 +3,7 @@
 #   docker build --build-arg MODULE=api .
 #   docker build --build-arg MODULE=demo/catalogue .
 
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 ARG MODULE
 WORKDIR /src
 COPY . .
