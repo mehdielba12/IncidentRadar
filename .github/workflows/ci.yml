@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v5.0.1
+      - uses: azure/setup-helm@v5.1.0
       - run: helm lint deploy/helm/incidentradar --set secrets.jwtSecret=0123456789012345678901234567890123456789 --set secrets.adminPassword=adminpassword123 --set postgresql.password=ci --set demo.catalogueKey=ir_catalog1_replace-with-at-least-32-random-characters --set demo.commandesKey=ir_command1_replace-with-at-least-32-random-characters
       - uses: helm/kind-action@v1.15.1
         with:
