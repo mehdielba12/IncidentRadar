@@ -12,6 +12,7 @@ import java.security.NoSuchAlgorithmException;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,7 +38,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>Each row is claimed with {@code FOR UPDATE SKIP LOCKED}, so several workers never send the same
  * notification twice. A failed delivery is retried with exponential backoff (30 s, 1 min, 2 min…,
  * at most 1 h between attempts) and abandoned after {@value #MAX_ATTEMPTS} attempts, the error being
- * kept on the row.
+ * kept on the row. The webhook and the email are independent: one failing never holds back the other, and a
+ * retry only repeats the one that failed.
  *
  * <p>Each organization sets its own webhook and recipients. The settings of the environment
  * ({@code incidentradar.notifications.*}) are the platform operator's: they serve the default organization
@@ -99,13 +101,23 @@ public class NotificationSender {
         return processed;
     }
 
+    /** A due notification, and the channels an earlier attempt already delivered. */
+    private record Pending(Notification notification, boolean webhookSent, boolean emailSent) {}
+
+    @FunctionalInterface
+    private interface Delivery {
+        /** Returns whether the channel is configured, hence used. */
+        boolean send() throws Exception;
+    }
+
     private boolean deliverOne() {
-        Optional<Notification> next = jdbc
+        Optional<Pending> next = jdbc
                 .query(
                         """
                 SELECT o.id, o.kind, o.attempts, i.id AS incident_id, i.title, i.severity, i.status,
                        s.name AS service_name, r.name AS rule_name, i.first_detected_at,
-                       o.recipient_email, o.recipient_name, o.escalation_level
+                       o.recipient_email, o.recipient_name, o.escalation_level,
+                       o.webhook_sent_at IS NOT NULL AS webhook_sent, o.email_sent_at IS NOT NULL AS email_sent
                 FROM notification_outbox o
                 JOIN incidents i ON i.id = o.incident_id
                 JOIN services s ON s.id = i.service_id
@@ -115,31 +127,51 @@ public class NotificationSender {
                 LIMIT 1
                 FOR UPDATE OF o SKIP LOCKED
                 """,
-                        (rs, n) -> new Notification(
-                                rs.getLong("id"),
-                                rs.getString("kind"),
-                                rs.getInt("attempts"),
-                                rs.getLong("incident_id"),
-                                rs.getString("title"),
-                                rs.getString("severity"),
-                                rs.getString("status"),
-                                rs.getString("service_name"),
-                                rs.getString("rule_name"),
-                                rs.getTimestamp("first_detected_at").toInstant(),
-                                publicUrl + "/incidents/" + rs.getLong("incident_id"),
-                                rs.getString("recipient_email"),
-                                rs.getString("recipient_name"),
-                                (Integer) rs.getObject("escalation_level")),
+                        (rs, n) -> {
+                            var notification = new Notification(
+                                    rs.getLong("id"),
+                                    rs.getString("kind"),
+                                    rs.getInt("attempts"),
+                                    rs.getLong("incident_id"),
+                                    rs.getString("title"),
+                                    rs.getString("severity"),
+                                    rs.getString("status"),
+                                    rs.getString("service_name"),
+                                    rs.getString("rule_name"),
+                                    rs.getTimestamp("first_detected_at").toInstant(),
+                                    publicUrl + "/incidents/" + rs.getLong("incident_id"),
+                                    rs.getString("recipient_email"),
+                                    rs.getString("recipient_name"),
+                                    (Integer) rs.getObject("escalation_level"));
+                            return new Pending(
+                                    notification, rs.getBoolean("webhook_sent"), rs.getBoolean("email_sent"));
+                        },
                         MAX_ATTEMPTS)
                 .stream()
                 .findFirst();
         if (next.isEmpty()) {
             return false;
         }
-        var notification = next.get();
+        var pending = next.get();
+        var notification = pending.notification();
         try {
             var channels = channels(notification.incidentId());
-            boolean delivered = sendWebhook(notification, channels) | sendEmail(notification, channels);
+            var failures = new ArrayList<Exception>();
+            boolean delivered = deliver(
+                    pending.webhookSent(),
+                    () -> sendWebhook(notification, channels),
+                    "webhook_sent_at",
+                    notification.outboxId(),
+                    failures);
+            delivered |= deliver(
+                    pending.emailSent(),
+                    () -> sendEmail(notification, channels),
+                    "email_sent_at",
+                    notification.outboxId(),
+                    failures);
+            if (!failures.isEmpty()) {
+                throw failures.getFirst();
+            }
             jdbc.update(
                     "UPDATE notification_outbox SET sent_at = now(), attempts = attempts + 1, last_error = ?"
                             + " WHERE id = ?",
@@ -162,6 +194,31 @@ public class NotificationSender {
                     MAX_ATTEMPTS,
                     error);
         }
+        return true;
+    }
+
+    /**
+     * Delivers one channel unless an earlier attempt did. A failure is collected rather than thrown, so the other
+     * channel still gets its turn. The column name is one of the two constants above, never input.
+     */
+    private boolean deliver(
+            boolean alreadySent, Delivery delivery, String sentColumn, long outboxId, List<Exception> failures) {
+        if (alreadySent) {
+            return true;
+        }
+        try {
+            if (!delivery.send()) {
+                return false;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            failures.add(e);
+            return false;
+        } catch (Exception e) {
+            failures.add(e);
+            return false;
+        }
+        jdbc.update("UPDATE notification_outbox SET " + sentColumn + " = now() WHERE id = ?", outboxId);
         return true;
     }
 

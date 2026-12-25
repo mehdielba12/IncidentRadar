@@ -89,6 +89,20 @@ class IngestApiTest extends IntegrationTest {
     }
 
     @Test
+    void aNullCharacterInALogDoesNotFailTheBatch() throws Exception {
+        Instant now = Instant.now();
+        var batch = List.of(
+                event("log", now, "\"level\": \"ERROR\", \"message\": \"bad\\u0000byte\""),
+                event("heartbeat", now, ""));
+
+        ingest(key, batch)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.accepted").value(2));
+        assertThat(jdbc.queryForObject("SELECT message FROM log_events", String.class))
+                .isEqualTo("badbyte");
+    }
+
+    @Test
     void missingOrUnknownKeyIsRejected() throws Exception {
         ingest(null, oneOfEachType()).andExpect(status().isUnauthorized());
         ingest("ir_abcdefgh_" + "x".repeat(43), oneOfEachType()).andExpect(status().isUnauthorized());

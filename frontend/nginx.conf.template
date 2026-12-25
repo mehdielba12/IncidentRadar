@@ -4,6 +4,11 @@ server {
     listen 8080;
     root /usr/share/nginx/html;
 
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options DENY always;
     add_header Referrer-Policy no-referrer always;
@@ -31,8 +36,15 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Single-page application: unknown paths serve index.html.
+    # Built files carry a content hash in their name.
+    location /assets/ {
+        try_files $uri =404;
+        expires 1y;
+    }
+
+    # Single-page application: unknown paths serve index.html, always revalidated.
     location / {
         try_files $uri /index.html;
+        expires -1;
     }
 }

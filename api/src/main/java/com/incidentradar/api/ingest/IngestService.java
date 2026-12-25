@@ -142,7 +142,9 @@ public class IngestService {
             ps.setTimestamp(3, Timestamp.from(e.timestamp()));
             Object[] values = extra.apply(e);
             for (int i = 0; i < values.length; i++) {
-                ps.setObject(4 + i, values[i]);
+                // PostgreSQL text cannot hold U+0000: one such character in a log line would fail the whole batch,
+                // and the client would send it again forever.
+                ps.setObject(4 + i, values[i] instanceof String s ? s.replace("\0", "") : values[i]);
             }
         });
         int inserted = 0;
