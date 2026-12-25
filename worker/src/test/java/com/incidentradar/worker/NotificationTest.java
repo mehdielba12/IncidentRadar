@@ -210,6 +210,26 @@ class NotificationTest {
                 .isEqualTo(2);
     }
 
+    @Test
+    void aBrokenWebhookNeitherBlocksTheEmailNorRepeatsIt() {
+        WEBHOOK_STATUS.set(503);
+
+        sender.deliverPending();
+
+        assertThat(MAIL.getReceivedMessages()).hasSize(1); // the person on call is reached anyway
+        assertThat(jdbc.queryForObject("SELECT sent_at IS NULL FROM notification_outbox", Boolean.class))
+                .isTrue();
+
+        WEBHOOK_STATUS.set(200);
+        jdbc.update("UPDATE notification_outbox SET next_attempt_at = now()");
+        sender.deliverPending();
+
+        assertThat(MAIL.getReceivedMessages()).hasSize(1); // only the webhook was retried
+        assertThat(BODIES).hasSize(2);
+        assertThat(jdbc.queryForObject("SELECT sent_at IS NOT NULL FROM notification_outbox", Boolean.class))
+                .isTrue();
+    }
+
     private static String subject(jakarta.mail.internet.MimeMessage message) {
         try {
             return message.getSubject();

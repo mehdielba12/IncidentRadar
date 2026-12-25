@@ -38,7 +38,7 @@ public class AuditController {
             @RequestParam(required = false) @Size(max = 40) String resource,
             @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(10_000) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size,
             @AuthenticationPrincipal AuthenticatedUser user) {
         return audit.search(user.organizationId(), new Filter(actor, resource, from, to), page, size);
