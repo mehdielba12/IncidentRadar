@@ -31,7 +31,7 @@ services:
     mem_limit: 768m
 
   api:
-    image: ${IMAGE_PREFIX:?Image prefix required, e.g. ghcr.io/user/incidentradar}-api:${TAG:-latest}
+    image: ${IMAGE_PREFIX:?Image prefix required, e.g. ghcr.io/user/incidentradar-app}-api:${TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *mail
