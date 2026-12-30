@@ -7,6 +7,14 @@
 Le HTTPS est assuré par le Caddy partagé du serveur (réseau Docker `edge`).
 Procédure complète : guide `GUIDE.md` fourni avec `bootstrap.sh`.
 
+Installation automatique des deux projets (IncidentRadar et TalentFlow) sur une machine Ubuntu 24.04 ARM neuve,
+sans secret SSH dans GitHub : le serveur va chercher lui-même les nouvelles versions de `main`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mehdielba12/IncidentRadar/main/deploy/server/installer.sh -o installer.sh
+sudo bash installer.sh
+```
+
 Commande manuelle sur le serveur :
 
 ```bash
