@@ -1,7 +1,9 @@
 package com.incidentradar.api.auth;
 
+import com.incidentradar.api.demo.DemoProperties;
 import com.incidentradar.api.organization.OrganizationService;
 import com.incidentradar.api.ratelimit.RateLimiter;
+import com.incidentradar.api.user.MaxBytes;
 import com.incidentradar.api.user.UserResponse;
 import com.incidentradar.api.user.UserService;
 import com.incidentradar.common.user.UserRepository;
@@ -42,7 +44,7 @@ public class ProfileController {
     public record PasswordRequest(
             @NotBlank @Size(max = 128) String currentPassword,
 
-            @NotNull @Size(min = UserService.PASSWORD_MIN_LENGTH, max = 128)
+            @NotNull @Size(min = UserService.PASSWORD_MIN_LENGTH) @MaxBytes(UserService.PASSWORD_MAX_BYTES)
             String newPassword) {}
 
     /** Guessing the current password from a stolen session must be slow. */
@@ -54,6 +56,7 @@ public class ProfileController {
     private final JwtService jwt;
     private final SessionCookie sessionCookie;
     private final RateLimiter limiter;
+    private final DemoProperties demo;
 
     public ProfileController(
             UserRepository users,
@@ -61,13 +64,15 @@ public class ProfileController {
             PasswordEncoder passwordEncoder,
             JwtService jwt,
             SessionCookie sessionCookie,
-            RateLimiter limiter) {
+            RateLimiter limiter,
+            DemoProperties demo) {
         this.users = users;
         this.organizations = organizations;
         this.passwordEncoder = passwordEncoder;
         this.jwt = jwt;
         this.sessionCookie = sessionCookie;
         this.limiter = limiter;
+        this.demo = demo;
     }
 
     @PatchMapping("/me")
@@ -75,6 +80,14 @@ public class ProfileController {
     public AuthController.Me update(
             @Valid @RequestBody ProfileRequest request, @AuthenticationPrincipal AuthenticatedUser principal) {
         var user = users.findById(principal.id()).orElseThrow();
+        if (demo.isVisitor(principal.email())) {
+            // Shared by every visitor: a name typed by one would be shown to all. Language and theme stay in the
+            // browser.
+            if (request.fullName() != null) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "The demo account cannot be changed");
+            }
+            return AuthController.Me.of(UserResponse.from(user), organizations.get(principal.organizationId()));
+        }
         if (request.fullName() != null) {
             if (request.fullName().isBlank()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fullName must not be blank");

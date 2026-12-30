@@ -27,4 +27,10 @@ public record DemoProperties(
         @DefaultValue("3m") Duration cooldown,
         @DefaultValue("5m") Duration autoResolveAfter,
         @DefaultValue({"catalogue", "commandes"}) List<String> services,
-        @DefaultValue("visiteur@demo.incidentradar") String visitorEmail) {}
+        @DefaultValue("visiteur@demo.incidentradar") String visitorEmail) {
+
+    /** Whether this account is the one every visitor of the public demo shares. */
+    public boolean isVisitor(String email) {
+        return enabled && visitorEmail.equalsIgnoreCase(email);
+    }
+}

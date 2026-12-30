@@ -1,6 +1,7 @@
 package com.incidentradar.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.incidentradar.api.auth.SessionCookie;
+import com.incidentradar.api.config.SecurityProperties;
 import com.incidentradar.api.ratelimit.RateLimiter;
 import com.incidentradar.api.ratelimit.RateLimiter.Limit;
 import com.incidentradar.common.user.Role;
@@ -196,5 +198,28 @@ class SecurityHardeningTest extends IntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/incidents/{id}/analysis']").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.userToken.scheme")
                         .value("bearer"));
+    }
+
+    @Test
+    void aPasswordTooLongForBcryptIsRefusedInsteadOfFailing() throws Exception {
+        String admin = login(createUser(Role.ADMIN));
+        for (String password : java.util.List.of("a".repeat(73), "é".repeat(37))) {
+            mvc.perform(post("/api/users")
+                            .header(AUTHORIZATION, admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(
+                                    "{\"email\": \"long@example.com\", \"fullName\": \"Long\", \"role\": \"VIEWER\", \"password\": \"%s\"}"
+                                            .formatted(password)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void theExampleSigningKeyIsRefusedOverHttps() {
+        var example = new SecurityProperties.Jwt(
+                "replace-with-a-random-string-of-at-least-32-characters", java.time.Duration.ofHours(1));
+        assertThatThrownBy(() -> new SecurityProperties(example, null, true))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(new SecurityProperties(example, null, false).cookieSecure()).isFalse();
     }
 }

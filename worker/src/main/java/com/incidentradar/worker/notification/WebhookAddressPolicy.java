@@ -47,11 +47,17 @@ public final class WebhookAddressPolicy {
         }
         byte[] b = a.getAddress();
         if (a instanceof Inet6Address) {
-            return (b[0] & 0xfe) != 0xfc; // fc00::/7, unique local
+            boolean uniqueLocal = (b[0] & 0xfe) == 0xfc; // fc00::/7
+            // Addresses that carry an IPv4 one, possibly private: NAT64 (64:ff9b::/32), 6to4 (2002::/16), ::a.b.c.d
+            boolean nat64 = b[0] == 0x00 && b[1] == 0x64 && b[2] == (byte) 0xff && b[3] == (byte) 0x9b;
+            boolean sixToFour = b[0] == 0x20 && b[1] == 0x02;
+            return !uniqueLocal && !nat64 && !sixToFour && !((Inet6Address) a).isIPv4CompatibleAddress();
         }
         int first = b[0] & 0xff;
         int second = b[1] & 0xff;
         return first != 0 // "this network"
+                && first < 240 // 240.0.0.0/4, reserved, and broadcast
+                && !(first == 192 && second == 0 && b[2] == 0) // 192.0.0.0/24, protocol assignments
                 && !(first == 100 && second >= 64 && second < 128) // 100.64.0.0/10, carrier-grade NAT
                 && !(first == 198 && (second == 18 || second == 19)); // 198.18.0.0/15, benchmarking
     }

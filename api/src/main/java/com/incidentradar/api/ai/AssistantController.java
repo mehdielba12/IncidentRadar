@@ -3,7 +3,9 @@ package com.incidentradar.api.ai;
 import com.incidentradar.api.ai.AnalysisModel.AnalysisUnavailableException;
 import com.incidentradar.api.ai.AssistantModel.Turn;
 import com.incidentradar.api.auth.AuthenticatedUser;
+import com.incidentradar.api.demo.DemoProperties;
 import com.incidentradar.api.ratelimit.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -36,6 +38,11 @@ public class AssistantController {
     private static final Logger log = LoggerFactory.getLogger(AssistantController.class);
     static final RateLimiter.Limit PER_USER = new RateLimiter.Limit(20, Duration.ofMinutes(10));
 
+    /** The public demo needs no account: what its visitors may spend together, and each of them. */
+    static final RateLimiter.Limit DEMO_TOTAL = new RateLimiter.Limit(40, Duration.ofDays(1));
+
+    static final RateLimiter.Limit DEMO_PER_ADDRESS = new RateLimiter.Limit(5, Duration.ofHours(1));
+
     static final String SYSTEM_PROMPT = """
             You are the assistant of IncidentRadar, a monitoring and incident management platform. You answer the
             questions of an engineering team about their own services, using the tools to read their live data:
@@ -66,15 +73,30 @@ public class AssistantController {
     private final ObjectProvider<AssistantModel> models;
     private final AssistantTools tools;
     private final RateLimiter limiter;
+    private final DemoProperties demo;
 
-    public AssistantController(ObjectProvider<AssistantModel> models, AssistantTools tools, RateLimiter limiter) {
+    public AssistantController(
+            ObjectProvider<AssistantModel> models, AssistantTools tools, RateLimiter limiter, DemoProperties demo) {
         this.models = models;
         this.tools = tools;
         this.limiter = limiter;
+        this.demo = demo;
+    }
+
+    private void limit(String key, RateLimiter.Limit limit) {
+        var decision = limiter.tryAcquire(key, limit);
+        if (!decision.allowed()) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many questions; try again in " + decision.retryAfterSeconds() + " s");
+        }
     }
 
     @PostMapping("/api/assistant/chat")
-    public ChatReply chat(@Valid @RequestBody ChatRequest request, @AuthenticationPrincipal AuthenticatedUser user) {
+    public ChatReply chat(
+            @Valid @RequestBody ChatRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user,
+            HttpServletRequest http) {
         AssistantModel model = models.getIfAvailable();
         if (model == null) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The AI assistant is not configured");
@@ -83,11 +105,11 @@ public class AssistantController {
         if (!"user".equals(turns.getLast().role())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The last message must be the user's question");
         }
-        var decision = limiter.tryAcquire("assistant:user:" + user.id(), PER_USER);
-        if (!decision.allowed()) {
-            throw new ResponseStatusException(
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    "Too many questions; try again in " + decision.retryAfterSeconds() + " s");
+        if (demo.isVisitor(user.email())) {
+            limit("assistant:demo:addr:" + http.getRemoteAddr(), DEMO_PER_ADDRESS);
+            limit("assistant:demo:total", DEMO_TOTAL);
+        } else {
+            limit("assistant:user:" + user.id(), PER_USER);
         }
         String system =
                 SYSTEM_PROMPT.formatted(Instant.now().atOffset(ZoneOffset.UTC).withNano(0));

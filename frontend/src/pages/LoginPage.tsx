@@ -110,7 +110,7 @@ export default function LoginPage() {
                   type="password"
                   autoComplete="new-password"
                   minLength={12}
-                  maxLength={128}
+                  maxLength={72}
                   value={form.password}
                   onChange={set("password")}
                 />

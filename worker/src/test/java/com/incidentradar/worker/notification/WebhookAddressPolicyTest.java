@@ -23,7 +23,12 @@ class WebhookAddressPolicyTest {
                 "100.64.0.1",
                 "::1",
                 "fd00::1",
-                "fe80::1"
+                "fe80::1",
+                "240.0.0.1",
+                "192.0.0.8",
+                "64:ff9b::a9fe:a9fe",
+                "2002:7f00:1::1",
+                "::7f00:1"
             })
     void privateAddressesAreRefused(String address) throws Exception {
         assertThat(WebhookAddressPolicy.isPublic(InetAddress.getByName(address)))

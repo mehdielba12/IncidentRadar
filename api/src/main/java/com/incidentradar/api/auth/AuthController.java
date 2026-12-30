@@ -1,5 +1,6 @@
 package com.incidentradar.api.auth;
 
+import com.incidentradar.api.demo.DemoProperties;
 import com.incidentradar.api.organization.OrganizationDtos.OrganizationResponse;
 import com.incidentradar.api.organization.OrganizationService;
 import com.incidentradar.api.organization.SignupRequest;
@@ -70,6 +71,7 @@ public class AuthController {
     private final SessionCookie sessionCookie;
     private final RateLimiter limiter;
     private final SsoRegistrations sso;
+    private final DemoProperties demo;
     private final boolean signupEnabled;
 
     public AuthController(
@@ -80,6 +82,7 @@ public class AuthController {
             SessionCookie sessionCookie,
             RateLimiter limiter,
             SsoRegistrations sso,
+            DemoProperties demo,
             @Value("${incidentradar.signup.enabled:true}") boolean signupEnabled) {
         this.authService = authService;
         this.userService = userService;
@@ -88,6 +91,7 @@ public class AuthController {
         this.sessionCookie = sessionCookie;
         this.limiter = limiter;
         this.sso = sso;
+        this.demo = demo;
         this.signupEnabled = signupEnabled;
     }
 
@@ -150,7 +154,10 @@ public class AuthController {
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@AuthenticationPrincipal AuthenticatedUser user, HttpServletResponse response) {
-        authService.logout(user.id());
+        // Demo visitors share one account: revoking its tokens would sign every other visitor out.
+        if (!demo.isVisitor(user.email())) {
+            authService.logout(user.id());
+        }
         response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie.clear());
     }
 

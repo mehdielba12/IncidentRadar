@@ -16,6 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class UserService {
 
     public static final int PASSWORD_MIN_LENGTH = 12;
+    /** Limit of BCrypt. */
+    public static final int PASSWORD_MAX_BYTES = 72;
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;

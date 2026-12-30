@@ -11,5 +11,5 @@ public record CreateUserRequest(
         @NotBlank @Size(max = 120) String fullName,
         @NotNull Role role,
 
-        @NotNull @Size(min = UserService.PASSWORD_MIN_LENGTH, max = 128)
+        @NotNull @Size(min = UserService.PASSWORD_MIN_LENGTH) @MaxBytes(UserService.PASSWORD_MAX_BYTES)
         String password) {}

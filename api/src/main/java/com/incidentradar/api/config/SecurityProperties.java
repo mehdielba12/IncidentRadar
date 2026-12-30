@@ -17,6 +17,10 @@ public record SecurityProperties(@Valid @NotNull Jwt jwt, List<String> corsAllow
 
     public SecurityProperties {
         corsAllowedOrigins = corsAllowedOrigins == null ? List.of() : List.copyOf(corsAllowedOrigins);
+        // The example value is public: anyone could sign a token with it. Tolerated on a local HTTP stack only.
+        if (cookieSecure && jwt != null && jwt.secret() != null && jwt.secret().startsWith("replace-")) {
+            throw new IllegalArgumentException("JWT_SECRET still has its example value: generate a random one");
+        }
     }
 
     /**

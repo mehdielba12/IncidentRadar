@@ -81,7 +81,7 @@ export default function InvitePage() {
                   required
                   type="password"
                   minLength={12}
-                  maxLength={128}
+                  maxLength={72}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

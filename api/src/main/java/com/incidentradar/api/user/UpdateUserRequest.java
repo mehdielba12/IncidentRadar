@@ -12,5 +12,5 @@ public record UpdateUserRequest(
         Role role,
         Boolean active,
 
-        @Size(min = UserService.PASSWORD_MIN_LENGTH, max = 128)
+        @Size(min = UserService.PASSWORD_MIN_LENGTH) @MaxBytes(UserService.PASSWORD_MAX_BYTES)
         String password) {}

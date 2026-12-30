@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,6 +22,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -28,6 +30,7 @@ import org.springframework.web.client.ResourceAccessException;
 import tools.jackson.databind.json.JsonMapper;
 
 @TestPropertySource(properties = "incidentradar.demo.enabled=true")
+@Import(AssistantApiTest.FakeConfig.class)
 class DemoApiTest extends IntegrationTest {
 
     private static final String START_ERRORS = "{\"scenario\": \"ERRORS\"}";
@@ -71,6 +74,45 @@ class DemoApiTest extends IntegrationTest {
         mvc.perform(get("/api/auth/me").header(AUTHORIZATION, visitor))
                 .andExpect(jsonPath("$.role").value("VIEWER"));
         mvc.perform(get("/api/users").header(AUTHORIZATION, visitor)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void oneVisitorNeitherSignsOutNorRenamesTheOthers() throws Exception {
+        String first = visitorSession();
+        String second = visitorSession();
+        mvc.perform(post("/api/auth/logout").header(AUTHORIZATION, first)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").header(AUTHORIZATION, second)).andExpect(status().isOk());
+
+        mvc.perform(patch("/api/auth/me")
+                        .header(AUTHORIZATION, second)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\": \"Someone else\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/auth/me")
+                        .header(AUTHORIZATION, second)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"theme\": \"dark\"}"))
+                .andExpect(status().isOk());
+        assertThat(users.findByEmail("visiteur@demo.incidentradar")
+                        .orElseThrow()
+                        .getTheme())
+                .isNull();
+    }
+
+    @Test
+    void aVisitorCannotSpendTheAssistantsBudgetAlone() throws Exception {
+        String visitor = visitorSession();
+        for (int i = 0; i < 5; i++) {
+            ask(visitor).andExpect(status().isOk());
+        }
+        ask(visitor).andExpect(status().isTooManyRequests());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions ask(String session) throws Exception {
+        return mvc.perform(post("/api/assistant/chat")
+                .header(AUTHORIZATION, session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"messages\": [{\"role\": \"user\", \"text\": \"Bonjour\"}]}"));
     }
 
     @Test
