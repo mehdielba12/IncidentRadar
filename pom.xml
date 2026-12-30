@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.1.4</version>
         <relativePath/>
     </parent>
 
@@ -31,11 +31,6 @@
 
     <properties>
         <java.version>21</java.version>
-        <!-- Security fixes ahead of the next Spring Boot patch (found by Trivy, see the security workflow).
-             Remove once Spring Boot manages these versions or newer. -->
-        <tomcat.version>11.0.25</tomcat.version>
-        <jackson-bom.version>3.1.7</jackson-bom.version>
-        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
         <anthropic-java.version>2.71.0</anthropic-java.version>
         <springdoc.version>3.1.1</springdoc.version>
     </properties>

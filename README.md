@@ -1,6 +1,7 @@
 # IncidentRadar
 
-![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk) ![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Helm](https://img.shields.io/badge/Helm-Kubernetes-326CE5?logo=kubernetes&logoColor=white) ![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4?logo=microsoftazure&logoColor=white) ![Claude](https://img.shields.io/badge/AI-Claude%20Opus%205.5-D97757?logo=anthropic&logoColor=white)
+[![CI](https://github.com/mehdielba12/IncidentRadar/actions/workflows/ci.yml/badge.svg)](https://github.com/mehdielba12/IncidentRadar/actions/workflows/ci.yml) [![Security](https://github.com/mehdielba12/IncidentRadar/actions/workflows/security.yml/badge.svg)](https://github.com/mehdielba12/IncidentRadar/actions/workflows/security.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk) ![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F?logo=springboot&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white) ![Helm](https://img.shields.io/badge/Helm-Kubernetes-326CE5?logo=kubernetes&logoColor=white) ![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4?logo=microsoftazure&logoColor=white)
 
 Multi-tenant monitoring and incident diagnosis platform. Applications send their logs and metrics to IncidentRadar (its own Java client, or any OpenTelemetry SDK); it detects anomalies (fixed thresholds, statistical deviations, error budget burn), opens incidents without duplicates, draws the map of the calls between services on its own, points at the service where a failure started, replays its spread minute by minute, and drafts the post-mortem, with an optional AI assistant that cites its evidence.
 
@@ -8,7 +9,13 @@ Multi-tenant monitoring and incident diagnosis platform. Applications send their
 
 ![Tour of the dashboard](docs/screenshots/tour.gif)
 
-> **Status:** all 7 steps of the specification are done: authentication and roles, event ingestion with a Java client and two demo services, a React dashboard with log search, automatic incident detection, an investigation timeline, measured validation ([test report](docs/rapport-de-tests.md)), and an AI assistant that analyses an incident from its evidence. Beyond the specification: a service map discovered from request ids, incident replay, cross-service correlation, statistical anomaly detection, SLOs with error budgets and burn-rate alerts, automatic post-mortems, a public demo mode, notifications, a Helm chart tested on Kubernetes, and security scans in CI. Then: organizations with self-service sign-up and strict data isolation, single sign-on (OpenID Connect), OpenTelemetry ingestion (OTLP/HTTP), and an interface in French and English with dark mode, a command palette and guided onboarding. The Azure deployment is ready to run ([guide](infra/azure/README.md)).
+## Highlights
+
+- **Detection:** fixed thresholds, deviations from each service's own baseline, missing heartbeats, uptime checks and error budget burn, with no duplicate incident.
+- **Diagnosis:** a service map discovered from request ids, a minute-by-minute replay, grouping of related incidents around their probable origin, traces and error tracking.
+- **Response:** on-call rotation and escalation, runbooks, war room, public status page, Slack buttons, and a post-mortem drafted from the data.
+- **Platform:** organizations isolated from each other, single sign-on (OpenID Connect), OpenTelemetry ingestion, API keys, audit log, French and English interface.
+- **Engineering:** integration tests on a real PostgreSQL, browser tests against the whole stack and on Kubernetes, CodeQL and Trivy in CI, and [measured performance](docs/rapport-de-tests.md).
 
 | **Service map**, discovered from request ids: the failure spreads from catalogue to commandes | **Incident replay**, minute by minute on the map |
 |---|---|

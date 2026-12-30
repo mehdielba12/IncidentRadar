@@ -29,7 +29,7 @@ habituel (quelques requêtes par seconde).
 | 07 | Un incident peut être attribué, commenté et résolu | ✅ | `IncidentWorkflowTest` + parcours manuel dans l'interface |
 | 08 | La timeline affiche les données associées | ✅ | `IncidentWorkflowTest` : déploiement dans la fenêtre (avec l'écart en minutes), logs d'erreur, métriques, historique |
 | 09 | Un redémarrage préserve les données acceptées | ✅ | `scripts/test-redemarrage.sh` (voir plus bas) |
-| 10 | Les tests et la CI passent | ⚠️ | Tous les tests passent en local, y compris le parcours E2E que la CI exécute ; le workflow GitHub Actions n'a pas encore tourné (dépôt pas encore publié) |
+| 10 | Les tests et la CI passent | ✅ | Tests réussis en local et dans GitHub Actions (workflow `CI`), y compris le parcours E2E et le déploiement Kubernetes |
 | 11 | Le projet démarre en suivant le README | ✅ | Copie « comme un clone » (fichiers suivis par git, sans `.env`) démarrée avec `cp .env.example .env` et `docker compose up -d --build` : stack prête en 96 s, 19/19 tests E2E réussis |
 
 ## Tests automatisés
