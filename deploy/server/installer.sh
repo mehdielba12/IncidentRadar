@@ -141,26 +141,32 @@ for pair in incidentradar:IncidentRadar talentflow:TalentFlow; do
   app=${pair%%:*}; repo=${pair##*:}; dir="$ROOT/$app"
   [ -d "$dir/.git" ] || git clone --quiet "https://github.com/mehdielba12/$repo" "$dir" || { failed=1; continue; }
   git -C "$dir" fetch --quiet origin main || { failed=1; continue; }
-  sha=$(git -C "$dir" rev-parse origin/main)
-  [ "$(cat "$ROOT/state/$app" 2>/dev/null)" = "$sha" ] && continue
-  # Les fichiers montés dans les conteneurs doivent être lisibles par leurs utilisateurs.
-  (umask 022; git -C "$dir" checkout --quiet --force --detach "$sha") || { failed=1; continue; }
-  chmod -R go+rX "$dir/deploy"
-  chmod go+x "$ROOT" "$dir"
-  export TAG="$sha"
-  # Le nom des images suit celui indiqué dans le dépôt, même s'il change un jour.
-  prefix=$(sed -n 's/^IMAGE_PREFIX=//p' "$dir/deploy/server/server.env.example" | tr -d '\r' | head -1)
-  [ -n "$prefix" ] && export IMAGE_PREFIX="$prefix"
-  compose=(docker compose -f "$dir/deploy/server/compose.yml" --env-file "$ROOT/env/$app.env")
-  if ! "${compose[@]}" pull --quiet; then
-    echo "$app : images de ${sha:0:7} pas encore prêtes, nouvel essai dans 10 minutes"; continue
-  fi
-  if "${compose[@]}" up -d --remove-orphans --wait --wait-timeout 900; then
-    echo "$sha" > "$ROOT/state/$app"; echo "$app : version ${sha:0:7} en ligne"
-    docker image prune -f >/dev/null
-  else
-    failed=1; echo "$app : démarrage incomplet"; "${compose[@]}" ps
-  fi
+  current=$(cat "$ROOT/state/$app" 2>/dev/null || true)
+  # Premier démarrage : prend la version la plus récente dont les images existent déjà.
+  # Ensuite : seulement la toute dernière, jamais un retour en arrière.
+  depth=1; [ -n "$current" ] || depth=10
+  online=""
+  for sha in $(git -C "$dir" rev-list --first-parent -n "$depth" origin/main); do
+    [ "$current" = "$sha" ] && { online=1; break; }
+    # Les fichiers montés dans les conteneurs doivent être lisibles par leurs utilisateurs.
+    (umask 022; git -C "$dir" checkout --quiet --force --detach "$sha") || break
+    chmod -R go+rX "$dir/deploy"
+    chmod go+x "$ROOT" "$dir"
+    export TAG="$sha"
+    # Le nom des images suit celui indiqué dans le dépôt, même s'il change un jour.
+    prefix=$(sed -n 's/^IMAGE_PREFIX=//p' "$dir/deploy/server/server.env.example" | tr -d '\r' | head -1)
+    [ -n "$prefix" ] && export IMAGE_PREFIX="$prefix"
+    compose=(docker compose -f "$dir/deploy/server/compose.yml" --env-file "$ROOT/env/$app.env")
+    "${compose[@]}" pull --quiet || { echo "$app : images de ${sha:0:7} pas encore prêtes"; continue; }
+    if "${compose[@]}" up -d --remove-orphans --wait --wait-timeout 900; then
+      echo "$sha" > "$ROOT/state/$app"; echo "$app : version ${sha:0:7} en ligne"; online=1
+      docker image prune -f >/dev/null
+    else
+      failed=1; online=1; echo "$app : démarrage incomplet"; "${compose[@]}" ps
+    fi
+    break
+  done
+  [ -n "$online" ] || echo "$app : nouvel essai dans 10 minutes"
 done
 exit $failed
 UPDATE
